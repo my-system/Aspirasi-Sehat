@@ -43,6 +43,11 @@
   }
   body {
     background-color: white !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  @page {
+    margin: 1cm;
   }
 }
 

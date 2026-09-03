@@ -565,7 +565,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     addToast({
       type: 'info',
       title: 'Beralih Akun',
-      message: `Masuk sebagai ${user.fullName} (${user.role === 'owner' ? 'Owner / Pemilik' : 'Staf'})`,
+      message: `Masuk sebagai ${user.fullName} (${user.role === 'admin' ? 'Administrator' : user.role})`,
     });
   };
 

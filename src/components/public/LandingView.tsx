@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import {
   AlertCircle,
@@ -9,10 +9,18 @@ import {
   Search,
   Clock,
   HeartHandshake,
+  Maximize2,
+  X,
+  Building2,
+  Armchair,
 } from 'lucide-react';
+import { ClinicImage } from '../common/ClinicImage';
 
 export const LandingView: React.FC = () => {
-  const { setPublicPage, setIsTrackingOpen, complaints } = useApp();
+  const { setPublicPage, setIsTrackingOpen, complaints, settings } = useApp();
+
+  const [activePhoto, setActivePhoto] = useState<'waiting' | 'front'>('waiting');
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
   const activeComplaintsCount = complaints.filter(
     (c) => c.status === 'baru' || c.status === 'diproses'
@@ -143,6 +151,205 @@ export const LandingView: React.FC = () => {
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
+
+      {/* About & Facility Showcase Section */}
+      <div
+        id="about-facility-showcase"
+        className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-0">
+          {/* Interactive Photo Showcase */}
+          <div className="lg:col-span-5 relative flex flex-col min-h-[260px] lg:min-h-[320px] bg-slate-900 group">
+            <div className="flex-1 w-full relative">
+              <ClinicImage
+                src={
+                  activePhoto === 'waiting'
+                    ? '/images/foto-ruang-tunggu.jpg'
+                    : '/images/foto-tampak-depan.jpg'
+                }
+                alt={
+                  activePhoto === 'waiting'
+                    ? 'Foto Ruang Tunggu Rumah Sehat BAZNAS Palu'
+                    : 'Foto Gedung Tampak Depan Rumah Sehat BAZNAS Palu'
+                }
+                fallbackType={activePhoto}
+                darkOverlay={false}
+                className="h-full w-full min-h-[220px]"
+              />
+
+              {/* Enlarge button */}
+              <button
+                type="button"
+                onClick={() => setIsLightboxOpen(true)}
+                className="absolute top-3 right-3 p-2 rounded-xl bg-slate-900/70 hover:bg-slate-900 text-white backdrop-blur-xs transition shadow-sm cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
+                title="Perbesar Foto"
+              >
+                <Maximize2 className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline text-[11px]">Lihat Penuh</span>
+              </button>
+            </div>
+
+            {/* Photo Switcher Pills */}
+            <div className="p-2.5 bg-slate-950/80 backdrop-blur-sm border-t border-white/10 flex items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActivePhoto('waiting')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                  activePhoto === 'waiting'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'bg-white/10 text-slate-300 hover:bg-white/20'
+                }`}
+              >
+                <Armchair className="w-3.5 h-3.5" />
+                <span>Ruang Tunggu</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePhoto('front')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+                  activePhoto === 'front'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'bg-white/10 text-slate-300 hover:bg-white/20'
+                }`}
+              >
+                <Building2 className="w-3.5 h-3.5" />
+                <span>Tampak Depan</span>
+              </button>
+            </div>
+          </div>
+
+          {/* About Text & Clinic Details */}
+          <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-6">
+            <div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold mb-3">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Pelayanan Kesehatan BAZNAS</span>
+              </div>
+              <h3 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight leading-snug">
+                Tentang {settings.businessName}
+              </h3>
+              <p className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                {settings.aboutText ||
+                  'Rumah Sehat BAZNAS Palu hadir sebagai bagian dari program layanan kesehatan BAZNAS untuk masyarakat Kota Palu. Kami berkomitmen memberikan pelayanan kesehatan yang mudah diakses, ramah, dan berkualitas.'}
+              </p>
+            </div>
+
+            {/* Quick Clinic Info Pills */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100 text-xs text-slate-700">
+              <div className="flex items-start gap-2.5">
+                <span className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 font-bold text-[10px]">
+                  📍
+                </span>
+                <div className="min-w-0">
+                  <p className="font-bold text-slate-900 text-[11px]">Alamat Klinik</p>
+                  <p className="text-[11px] text-slate-500 line-clamp-2">
+                    {settings.address || 'Jl. WR. Supratman No. 13, Kel. Lere, Kec. Palu Barat, Kota Palu'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <span className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 font-bold text-[10px]">
+                  ⏰
+                </span>
+                <div className="min-w-0">
+                  <p className="font-bold text-slate-900 text-[11px]">Jam Operasional</p>
+                  <p className="text-[11px] text-slate-500">
+                    {settings.operatingHours || 'Sen-Jum: 08.00-20.00 | Sab: 08.00-19.00'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <span className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 font-bold text-[10px]">
+                  📞
+                </span>
+                <div className="min-w-0">
+                  <p className="font-bold text-slate-900 text-[11px]">Telepon / WhatsApp</p>
+                  <p className="text-[11px] text-slate-500 font-semibold">
+                    {settings.phoneContact || '+62 812 4599 1119'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-2.5">
+                <span className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 font-bold text-[10px]">
+                  📷
+                </span>
+                <div className="min-w-0">
+                  <p className="font-bold text-slate-900 text-[11px]">Instagram</p>
+                  <p className="text-[11px] text-emerald-700 font-bold">
+                    {settings.instagram || '@rumahsehatbaznaspalu'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Lightbox Modal */}
+      {isLightboxOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4"
+          onClick={() => setIsLightboxOpen(false)}
+        >
+          <div
+            className="relative max-w-4xl w-full bg-slate-900 rounded-3xl overflow-hidden border border-white/10 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="p-4 flex items-center justify-between border-b border-white/10 text-white">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-emerald-400">
+                  {activePhoto === 'waiting' ? 'Ruang Tunggu Pasien' : 'Gedung Tampak Depan'}
+                </span>
+                <span className="text-[11px] text-slate-400">&bull; Rumah Sehat BAZNAS Palu</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsLightboxOpen(false)}
+                className="p-1.5 rounded-xl hover:bg-white/10 text-slate-300 hover:text-white transition cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-2 sm:p-4 flex items-center justify-center bg-black/40 max-h-[75vh] overflow-hidden">
+              <img
+                src={
+                  activePhoto === 'waiting'
+                    ? '/images/foto-ruang-tunggu.jpg'
+                    : '/images/foto-tampak-depan.jpg'
+                }
+                alt="Foto Fasilitas"
+                className="max-h-[70vh] w-auto object-contain rounded-xl shadow-lg"
+              />
+            </div>
+            <div className="p-3 bg-slate-900/90 border-t border-white/10 flex items-center justify-between text-xs text-slate-300">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActivePhoto('waiting')}
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold ${
+                    activePhoto === 'waiting' ? 'bg-emerald-600 text-white' : 'hover:bg-white/10'
+                  }`}
+                >
+                  Ruang Tunggu
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActivePhoto('front')}
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold ${
+                    activePhoto === 'front' ? 'bg-emerald-600 text-white' : 'hover:bg-white/10'
+                  }`}
+                >
+                  Tampak Depan
+                </button>
+              </div>
+              <span className="text-[11px] text-slate-400">Dokumentasi Fasilitas Resmi</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Trust & Privacy Footnotes */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">

@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Camera,
   Check,
+  CheckCircle2,
   HelpCircle,
   Image as ImageIcon,
   MapPin,
@@ -37,26 +38,47 @@ export const ComplaintForm: React.FC = () => {
   const [reporterName, setReporterName] = useState('');
   const [reporterContact, setReporterContact] = useState('');
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
+  const [photoName, setPhotoName] = useState<string | undefined>(undefined);
+  const [photoSize, setPhotoSize] = useState<string | undefined>(undefined);
+  const [isDragging, setIsDragging] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Anti-spam simple challenge
   const [mathAnswer, setMathAnswer] = useState('');
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const processFile = (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      setErrorMsg('Hanya file gambar (JPG, PNG, WEBP) yang diperbolehkan.');
+      return;
+    }
 
     if (file.size > 5 * 1024 * 1024) {
       setErrorMsg('Ukuran file foto maksimal 5 MB.');
       return;
     }
 
+    setErrorMsg(null);
+    setPhotoName(file.name);
+    setPhotoSize((file.size / (1024 * 1024)).toFixed(2) + ' MB');
+
     const reader = new FileReader();
     reader.onload = () => {
       setPhotoUrl(reader.result as string);
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) processFile(file);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) processFile(file);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -249,7 +271,7 @@ export const ComplaintForm: React.FC = () => {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Jelaskan secara detail kejadian atau kendala yang Anda alami (misal: jam kejadian, nomor antrean, loket bersangkutan, atau sikap petugas)..."
-              className="w-full text-sm p-3.5 rounded-xl border border-slate-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-hidden transition placeholder:text-slate-400 text-slate-900"
+              className="w-full text-base sm:text-sm p-3.5 rounded-xl border border-slate-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-hidden transition placeholder:text-slate-400 text-slate-900"
             ></textarea>
           </div>
 
@@ -260,29 +282,61 @@ export const ComplaintForm: React.FC = () => {
                 Lampirkan Foto Bukti (Opsional)
               </label>
               {photoUrl ? (
-                <div className="relative inline-block rounded-xl border border-slate-200 overflow-hidden group">
-                  <img
-                    src={photoUrl}
-                    alt="Bukti Komplain"
-                    className="w-48 h-36 object-cover rounded-xl"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setPhotoUrl(undefined)}
-                    className="absolute top-2 right-2 p-2 bg-rose-600 text-white rounded-lg opacity-90 hover:opacity-100 transition shadow-sm active:scale-95"
-                    title="Hapus foto"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                <div className="flex items-start gap-4 p-3 bg-slate-50 border border-slate-200 rounded-2xl">
+                  <div className="relative rounded-xl overflow-hidden shrink-0 border border-slate-300">
+                    <img
+                      src={photoUrl}
+                      alt="Bukti Komplain"
+                      className="w-24 h-24 sm:w-28 sm:h-28 object-cover rounded-xl"
+                    />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-800 truncate">
+                        {photoName || 'Foto Terlampir'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPhotoUrl(undefined);
+                          setPhotoName(undefined);
+                          setPhotoSize(undefined);
+                        }}
+                        className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                        title="Hapus foto"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                    {photoSize && (
+                      <p className="text-[11px] text-slate-500 mt-0.5">{photoSize}</p>
+                    )}
+                    <p className="text-[11px] text-emerald-600 font-semibold mt-2 flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Foto siap dilampirkan pada tiket</span>
+                    </p>
+                  </div>
                 </div>
               ) : (
-                <label className="border-2 border-dashed border-slate-300 hover:border-rose-400 rounded-xl p-4 sm:p-5 flex flex-col items-center justify-center cursor-pointer transition bg-slate-50/50 hover:bg-rose-50/20 active:bg-rose-50/30">
+                <label
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDragging(true);
+                  }}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={handleDrop}
+                  className={`border-2 border-dashed rounded-xl p-5 flex flex-col items-center justify-center cursor-pointer transition text-center ${
+                    isDragging
+                      ? 'border-rose-500 bg-rose-50/50 scale-[1.01]'
+                      : 'border-slate-300 hover:border-rose-400 bg-slate-50/50 hover:bg-rose-50/20 active:bg-rose-50/30'
+                  }`}
+                >
                   <Camera className="w-7 h-7 text-slate-400 mb-1.5" />
-                  <span className="text-xs font-semibold text-slate-700 text-center">
-                    Ketuk untuk ambil foto kamera atau pilih galeri
+                  <span className="text-xs font-semibold text-slate-700">
+                    Tarik dan lepaskan foto ke sini, atau klik untuk memilih
                   </span>
                   <span className="text-[11px] text-slate-400 mt-0.5">
-                    Maksimal 5 MB (JPG, PNG)
+                    Kamera HP / Galeri foto (JPG, PNG, WebP &bull; Maks. 5 MB)
                   </span>
                   <input
                     type="file"
@@ -336,7 +390,7 @@ export const ComplaintForm: React.FC = () => {
                       value={reporterName}
                       onChange={(e) => setReporterName(e.target.value)}
                       placeholder="Nama Anda"
-                      className="w-full text-sm pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 bg-white focus:border-rose-500 outline-hidden"
+                      className="w-full text-base sm:text-sm pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 bg-white focus:border-rose-500 outline-hidden"
                     />
                   </div>
                 </div>
@@ -352,7 +406,7 @@ export const ComplaintForm: React.FC = () => {
                       value={reporterContact}
                       onChange={(e) => setReporterContact(e.target.value)}
                       placeholder="0812-xxxx-xxxx"
-                      className="w-full text-sm pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 bg-white focus:border-rose-500 outline-hidden"
+                      className="w-full text-base sm:text-sm pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 bg-white focus:border-rose-500 outline-hidden"
                     />
                   </div>
                 </div>

@@ -11,6 +11,7 @@ import {
   Building2,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { BrandLogo } from '../common/BrandLogo';
 
 export const ThankYouView: React.FC = () => {
   const {
@@ -52,6 +53,11 @@ export const ThankYouView: React.FC = () => {
   return (
     <div id="thank-you-view" className="max-w-xl mx-auto text-center py-3 sm:py-6">
       <div className="bg-white rounded-3xl border border-slate-200 shadow-md p-5 sm:p-10 relative overflow-hidden">
+        {/* Brand Banner */}
+        <div className="flex justify-center mb-5">
+          <BrandLogo size="md" showText={true} textColor="text-slate-900" subtextColor="text-emerald-700" />
+        </div>
+
         {/* Glow Header */}
         <div className="w-16 h-16 sm:w-20 sm:h-20 bg-emerald-100 text-emerald-600 rounded-3xl flex items-center justify-center mx-auto mb-4 sm:mb-6 shadow-xs ring-6 sm:ring-8 ring-emerald-50">
           <CheckCircle2 className="w-8 h-8 sm:w-10 sm:h-10 stroke-[2.5]" />

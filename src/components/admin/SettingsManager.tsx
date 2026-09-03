@@ -8,6 +8,9 @@ import {
   Phone,
   ShieldCheck,
   Check,
+  ImageIcon,
+  CheckCircle2,
+  Eye,
 } from 'lucide-react';
 
 export const SettingsManager: React.FC = () => {
@@ -63,29 +66,79 @@ export const SettingsManager: React.FC = () => {
                 type="text"
                 value={form.businessType}
                 onChange={(e) => setForm({ ...form, businessType: e.target.value })}
-                placeholder="Contoh: Klinik Pratama & Apotek, Puskesmas, Kantor Layanan"
+                placeholder="Pelayanan Kesehatan & Klinik Masyarakat"
                 className="w-full p-2.5 rounded-xl border border-slate-300 focus:border-indigo-600 outline-hidden"
               />
             </div>
 
             <div>
               <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Nomor WhatsApp Hotline CS
+                Nomor Telepon &amp; WhatsApp CS
               </label>
               <input
                 type="text"
-                value={form.notificationWhatsApp || ''}
-                onChange={(e) =>
-                  setForm({ ...form, notificationWhatsApp: e.target.value })
-                }
-                placeholder="Contoh: 0812-9988-7766"
+                value={form.phoneContact}
+                onChange={(e) => setForm({ ...form, phoneContact: e.target.value, notificationWhatsApp: e.target.value })}
+                placeholder="+62 812 4599 1119"
                 className="w-full p-2.5 rounded-xl border border-slate-300 focus:border-indigo-600 outline-hidden"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                Email Resmi Klinik / Pengaduan
+              </label>
+              <input
+                type="email"
+                value={form.notificationEmail || ''}
+                onChange={(e) => setForm({ ...form, notificationEmail: e.target.value })}
+                placeholder="rumahsehatbaznaspalu@gmail.com"
+                className="w-full p-2.5 rounded-xl border border-slate-300 focus:border-indigo-600 outline-hidden"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                Jam Operasional
+              </label>
+              <input
+                type="text"
+                value={form.operatingHours || ''}
+                onChange={(e) => setForm({ ...form, operatingHours: e.target.value })}
+                placeholder="Senin-Jumat 08.00-20.00, Sabtu 08.00-19.00, Minggu Tutup"
+                className="w-full p-2.5 rounded-xl border border-slate-300 focus:border-indigo-600 outline-hidden"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                Akun Instagram
+              </label>
+              <input
+                type="text"
+                value={form.instagram || ''}
+                onChange={(e) => setForm({ ...form, instagram: e.target.value })}
+                placeholder="@rumahsehatbaznaspalu"
+                className="w-full p-2.5 rounded-xl border border-slate-300 focus:border-indigo-600 outline-hidden"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                Path File Logo (/images/logo_rsb.png)
+              </label>
+              <input
+                type="text"
+                value={form.logoUrl || ''}
+                onChange={(e) => setForm({ ...form, logoUrl: e.target.value })}
+                placeholder="/images/logo_rsb.png"
+                className="w-full p-2.5 rounded-xl border border-slate-300 focus:border-indigo-600 outline-hidden font-mono"
               />
             </div>
 
             <div className="sm:col-span-2">
               <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                Alamat Fisik / Lokasi
+                Alamat Fisik / Lokasi Klinik
               </label>
               <input
                 type="text"
@@ -93,6 +146,71 @@ export const SettingsManager: React.FC = () => {
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
                 className="w-full p-2.5 rounded-xl border border-slate-300 focus:border-indigo-600 outline-hidden"
               />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                Tentang Klinik (Ditampilkan di Bagian Fasilitas)
+              </label>
+              <textarea
+                rows={2}
+                value={form.aboutText || ''}
+                onChange={(e) => setForm({ ...form, aboutText: e.target.value })}
+                placeholder="Rumah Sehat BAZNAS Palu hadir sebagai bagian dari program layanan kesehatan BAZNAS..."
+                className="w-full p-2.5 rounded-xl border border-slate-300 focus:border-indigo-600 outline-hidden"
+              />
+            </div>
+
+            {/* Asset Visual Live Status Box */}
+            <div className="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <ImageIcon className="w-4 h-4 text-emerald-600" />
+                  <span className="text-xs font-bold text-slate-900">
+                    Aset Visual Resmi Klinik Terpasang
+                  </span>
+                </div>
+                <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                  Status: Aktif &amp; Terhubung
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="bg-white p-3 rounded-xl border border-slate-200 flex flex-col items-center text-center">
+                  <div className="w-14 h-14 rounded-xl border border-slate-200 p-1 flex items-center justify-center bg-white mb-2 overflow-hidden shadow-xs">
+                    <img
+                      src="/images/logo_rsb.png"
+                      alt="Logo RSB"
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <p className="text-xs font-bold text-slate-800">Logo RSB Palu</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">1024x1024 High-Res</p>
+                </div>
+
+                <div className="bg-white p-3 rounded-xl border border-slate-200 flex flex-col items-center text-center">
+                  <div className="w-full h-14 rounded-xl border border-slate-200 overflow-hidden mb-2 shadow-xs">
+                    <img
+                      src="/images/foto-tampak-depan.jpg"
+                      alt="Tampak Depan"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <p className="text-xs font-bold text-slate-800">Gedung Tampak Depan</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">1376x768 Banner Utama</p>
+                </div>
+
+                <div className="bg-white p-3 rounded-xl border border-slate-200 flex flex-col items-center text-center">
+                  <div className="w-full h-14 rounded-xl border border-slate-200 overflow-hidden mb-2 shadow-xs">
+                    <img
+                      src="/images/foto-ruang-tunggu.jpg"
+                      alt="Ruang Tunggu"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <p className="text-xs font-bold text-slate-800">Ruang Tunggu Pasien</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">1200x896 Dokumentasi</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>

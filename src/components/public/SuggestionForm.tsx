@@ -108,7 +108,7 @@ export const SuggestionForm: React.FC = () => {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Contoh: Saran agar di area ruang tunggu disediakan dispenser air minum atau colokan charger HP, serta alur pendaftaran obat di apotek dibuatkan nomor antrean digital..."
-              className="w-full text-sm p-3.5 rounded-xl border border-slate-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-hidden transition placeholder:text-slate-400 text-slate-900"
+              className="w-full text-base sm:text-sm p-3.5 rounded-xl border border-slate-300 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-hidden transition placeholder:text-slate-400 text-slate-900"
             ></textarea>
           </div>
 
@@ -153,7 +153,7 @@ export const SuggestionForm: React.FC = () => {
                       value={reporterName}
                       onChange={(e) => setReporterName(e.target.value)}
                       placeholder="Nama Lengkap"
-                      className="w-full text-sm pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 bg-white focus:border-amber-500 outline-hidden"
+                      className="w-full text-base sm:text-sm pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 bg-white focus:border-amber-500 outline-hidden"
                     />
                   </div>
                 </div>
@@ -169,7 +169,7 @@ export const SuggestionForm: React.FC = () => {
                       value={reporterContact}
                       onChange={(e) => setReporterContact(e.target.value)}
                       placeholder="0812-xxxx-xxxx"
-                      className="w-full text-sm pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 bg-white focus:border-amber-500 outline-hidden"
+                      className="w-full text-base sm:text-sm pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 bg-white focus:border-amber-500 outline-hidden"
                     />
                   </div>
                 </div>

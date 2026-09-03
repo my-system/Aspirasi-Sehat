@@ -8,9 +8,9 @@ import {
   RotateCcw,
   Users,
   ChevronDown,
-  Building2,
   Sparkles,
 } from 'lucide-react';
+import { BrandLogo } from './BrandLogo';
 
 export const TopNavigation: React.FC = () => {
   const {
@@ -37,24 +37,22 @@ export const TopNavigation: React.FC = () => {
       className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs"
     >
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
-        {/* Brand & Mode Indicator */}
+        {/* Brand & Mode Indicator with RSB Logo */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center font-bold text-base sm:text-lg shadow-sm shrink-0">
-            <Building2 className="w-4 h-4 sm:w-5 sm:h-5" />
-          </div>
+          <BrandLogo size="sm" showText={false} />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 sm:gap-2">
-              <h1 className="text-xs sm:text-base font-bold text-slate-900 truncate leading-tight">
-                {settings.businessName || 'Sistem Komplain & Masukan QR'}
+              <h1 className="text-xs sm:text-sm md:text-base font-extrabold text-slate-900 truncate leading-tight">
+                {settings.businessName || 'Rumah Sehat BAZNAS Palu'}
               </h1>
-              <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-teal-50 text-teal-700 border border-teal-200">
-                QR Desk System
+              <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                Layanan Kesehatan
               </span>
             </div>
-            <p className="text-[11px] text-slate-500 truncate hidden sm:block">
+            <p className="text-[10px] sm:text-[11px] text-slate-500 truncate hidden sm:block">
               {mode === 'public'
                 ? 'Layar Pengunjung (Hasil Scan QR Meja)'
-                : `Panel Pengelola (${activeUser.role === 'owner' ? 'Owner' : 'Staff Layanan'})`}
+                : `Panel Pengelola (Administrator)`}
             </p>
           </div>
         </div>

@@ -184,8 +184,10 @@ export const RatingForm: React.FC = () => {
                   </div>
 
                   <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-                    {/* Star Rating Buttons (Enlarged 44px touch targets on mobile) */}
+                    {/* Star Rating Buttons (44px touch targets on mobile) */}
                     <div
+                      role="radiogroup"
+                      aria-label={`Nilai aspek ${point.name}`}
                       className="flex items-center gap-1"
                       onMouseLeave={() => setHoverScore(point.id, 0)}
                     >
@@ -194,18 +196,21 @@ export const RatingForm: React.FC = () => {
                         return (
                           <button
                             type="button"
+                            role="radio"
+                            aria-checked={starVal === currentScore}
                             key={starVal}
                             id={`star-${point.id}-${starVal}`}
                             onClick={() => setPointScore(point.id, starVal)}
                             onMouseEnter={() => setHoverScore(point.id, starVal)}
-                            className="p-2 sm:p-1.5 rounded-lg transition active:scale-125 focus:outline-hidden min-w-[38px] min-h-[38px] flex items-center justify-center"
-                            title={`${starVal} Bintang`}
+                            className="p-2 sm:p-2 rounded-xl transition active:scale-125 focus:outline-hidden min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer hover:bg-amber-50"
+                            title={`${starVal} Bintang - ${getScoreLabel(starVal).text}`}
+                            aria-label={`${starVal} Bintang (${getScoreLabel(starVal).text})`}
                           >
                             <Star
                               className={`w-6 h-6 sm:w-5 sm:h-5 ${
                                 isActive
                                   ? 'text-amber-400 fill-amber-400'
-                                  : 'text-slate-300 hover:text-amber-200'
+                                  : 'text-slate-300 hover:text-amber-300'
                               } transition-colors`}
                             />
                           </button>
@@ -215,7 +220,7 @@ export const RatingForm: React.FC = () => {
 
                     {/* Badge Label */}
                     <span
-                      className={`text-[10px] sm:text-[11px] font-bold px-2 py-1 rounded-md border min-w-[78px] sm:min-w-[85px] text-center ${labelInfo.color}`}
+                      className={`text-[10px] sm:text-[11px] font-bold px-2.5 py-1.5 rounded-lg border min-w-[84px] sm:min-w-[90px] text-center shrink-0 ${labelInfo.color}`}
                     >
                       {labelInfo.text}
                     </span>
@@ -239,7 +244,7 @@ export const RatingForm: React.FC = () => {
               value={overallComment}
               onChange={(e) => setOverallComment(e.target.value)}
               placeholder="Ceritakan pengalaman Anda secara umum, hal yang sudah sangat memuaskan, atau hal yang masih perlu ditingkatkan..."
-              className="w-full text-sm p-3.5 rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-hidden transition placeholder:text-slate-400 text-slate-900"
+              className="w-full text-base sm:text-sm p-3.5 rounded-xl border border-slate-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-hidden transition placeholder:text-slate-400 text-slate-900"
             ></textarea>
           </div>
 
@@ -283,7 +288,7 @@ export const RatingForm: React.FC = () => {
                     value={reporterName}
                     onChange={(e) => setReporterName(e.target.value)}
                     placeholder="Nama Anda"
-                    className="w-full text-sm pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 bg-white focus:border-teal-500 outline-hidden"
+                    className="w-full text-base sm:text-sm pl-9 pr-3 py-2.5 rounded-lg border border-slate-300 bg-white focus:border-teal-500 outline-hidden"
                   />
                 </div>
               </div>

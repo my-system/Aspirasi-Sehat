@@ -48,7 +48,7 @@ export const QRCodeManager: React.FC = () => {
         const fullUrl =
           typeof window !== 'undefined'
             ? `${window.location.origin}${window.location.pathname}?location=${q.code}`
-            : `https://sentosa-health.id/feedback?location=${q.code}`;
+            : `https://rumahsehatbaznaspalu.id/?location=${q.code}`;
         const url = await QRCode.toDataURL(fullUrl, {
           width: 300,
           margin: 2,
@@ -358,26 +358,36 @@ export const QRCodeManager: React.FC = () => {
             </div>
 
             {/* Standee Tent-Card Design Sheet */}
-            <div className="p-8 overflow-y-auto flex-1 flex flex-col items-center justify-center bg-slate-100">
-              <div className="bg-white rounded-2xl border-4 border-slate-900 p-8 max-w-sm w-full shadow-lg text-center flex flex-col items-center">
-                {/* Brand Header */}
-                <div className="w-12 h-12 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-xl mb-3 shadow-xs">
-                  <Building2 className="w-6 h-6" />
+            <div className="p-4 sm:p-8 overflow-y-auto flex-1 flex flex-col items-center justify-center bg-slate-100 print:bg-white print:p-0">
+              <div
+                id="printable-document"
+                className="bg-white rounded-3xl border-4 border-slate-900 p-6 sm:p-8 max-w-sm w-full shadow-lg text-center flex flex-col items-center print:border-2 print:border-slate-800 print:shadow-none print:m-auto print:max-w-[130mm]"
+              >
+                {/* Official RSB Logo Header */}
+                <div className="w-16 h-16 rounded-2xl bg-white p-1 border border-slate-200 shadow-xs mb-2 flex items-center justify-center overflow-hidden">
+                  <img
+                    src="/images/logo_rsb.png"
+                    alt="Logo Rumah Sehat BAZNAS Palu"
+                    className="w-full h-full object-contain"
+                  />
                 </div>
-                <h2 className="text-lg font-black text-slate-900 tracking-tight">
+                <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">
                   {settings.businessName}
                 </h2>
-                <div className="mt-1 inline-block px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-[11px] font-bold">
+                <p className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider mt-0.5">
+                  Kota Palu
+                </p>
+                <div className="mt-2 inline-block px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">
                   📍 {printModalLocation.label}
                 </div>
 
                 {/* Main Instruction */}
-                <div className="my-5">
-                  <p className="text-xs font-extrabold uppercase tracking-wider text-rose-600">
+                <div className="my-4">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 bg-rose-50 px-3 py-1 rounded-full border border-rose-200 inline-block">
                     SCAN DENGAN KAMERA HP ANDA
                   </p>
-                  <p className="text-sm font-bold text-slate-800 mt-1">
-                    Sampaikan Komplain, Masukan, atau Nilai Kepuasan Layanan
+                  <p className="text-xs sm:text-sm font-bold text-slate-800 mt-2">
+                    Sampaikan Komplain, Masukan, atau Nilai Kepuasan Pelayanan
                   </p>
                 </div>
 
@@ -387,20 +397,25 @@ export const QRCodeManager: React.FC = () => {
                     <img
                       src={qrImages[printModalLocation.id]}
                       alt="QR Code"
-                      className="w-48 h-48"
+                      className="w-44 h-44 sm:w-48 sm:h-48"
                     />
                   ) : (
-                    <div className="w-48 h-48 flex items-center justify-center">Loading...</div>
+                    <div className="w-44 h-44 sm:w-48 sm:h-48 flex items-center justify-center text-xs text-slate-400">Loading...</div>
                   )}
                 </div>
 
                 {/* Footnote */}
-                <p className="text-[11px] text-slate-600 mt-5 font-semibold">
-                  ✓ Tanpa perlu install aplikasi &bull; ✓ Bisa kirim anonim
-                </p>
-                <p className="text-[10px] text-slate-400 mt-1">
-                  Pengaduan Darurat CS: {settings.phoneContact}
-                </p>
+                <div className="mt-4 pt-3 border-t border-slate-200 w-full">
+                  <p className="text-[11px] text-slate-700 font-semibold">
+                    ✓ Tanpa perlu install aplikasi &bull; ✓ Bisa kirim anonim
+                  </p>
+                  <p className="text-[10px] text-slate-500 mt-1">
+                    Customer Care / WhatsApp: {settings.phoneContact}
+                  </p>
+                  <p className="text-[9px] text-slate-400 mt-0.5">
+                    Jl. WR. Supratman No. 13, Lere, Palu Barat
+                  </p>
+                </div>
               </div>
             </div>
           </div>

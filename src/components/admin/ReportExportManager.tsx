@@ -8,13 +8,19 @@ import {
   CheckCircle2,
   AlertCircle,
   FileText,
+  Printer,
+  X,
+  Building2,
+  Award,
+  Clock,
 } from 'lucide-react';
 import { Complaint, Suggestion, SatisfactionRating } from '../../types';
 
 export const ReportExportManager: React.FC = () => {
-  const { complaints, suggestions, ratings, addToast, settings } = useApp();
+  const { complaints, suggestions, ratings, servicePoints, addToast, settings } = useApp();
 
   const [dateRange, setDateRange] = useState<'all' | '30days' | '7days'>('all');
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
 
   function filterByDate<T extends { createdAt: string }>(items: T[]): T[] {
     if (dateRange === 'all') return items;
@@ -24,8 +30,12 @@ export const ReportExportManager: React.FC = () => {
     return items.filter((it) => new Date(it.createdAt) >= cutoff);
   }
 
+  const filteredComplaints = filterByDate<Complaint>(complaints);
+  const filteredSuggestions = filterByDate<Suggestion>(suggestions);
+  const filteredRatings = filterByDate<SatisfactionRating>(ratings);
+
   const exportComplaintsCSV = () => {
-    const list = filterByDate<Complaint>(complaints);
+    const list = filteredComplaints;
     if (list.length === 0) {
       addToast({
         type: 'warning',
@@ -195,41 +205,52 @@ export const ReportExportManager: React.FC = () => {
             Laporan &amp; Ekspor Data Pengunjung
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Unduh data lengkap komplain, saran, dan rating kepuasan dalam format CSV yang kompatibel dengan Microsoft Excel dan Google Sheets.
+            Unduh data lengkap komplain, saran, dan rating kepuasan dalam format CSV atau cetak dokumen resmi rekapitulasi mutu.
           </p>
         </div>
 
-        {/* Date Filter Pills */}
-        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 self-start sm:self-center">
+        {/* Action Buttons & Date Filter Pills */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <button
+              onClick={() => setDateRange('7days')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                dateRange === '7days'
+                  ? 'bg-white text-indigo-700 shadow-xs font-bold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              7 Hari
+            </button>
+            <button
+              onClick={() => setDateRange('30days')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                dateRange === '30days'
+                  ? 'bg-white text-indigo-700 shadow-xs font-bold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              30 Hari
+            </button>
+            <button
+              onClick={() => setDateRange('all')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                dateRange === 'all'
+                  ? 'bg-white text-indigo-700 shadow-xs font-bold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Semua
+            </button>
+          </div>
+
           <button
-            onClick={() => setDateRange('7days')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              dateRange === '7days'
-                ? 'bg-white text-indigo-700 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
+            type="button"
+            onClick={() => setIsPrintModalOpen(true)}
+            className="py-2 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
           >
-            7 Hari Terakhir
-          </button>
-          <button
-            onClick={() => setDateRange('30days')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              dateRange === '30days'
-                ? 'bg-white text-indigo-700 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            30 Hari Terakhir
-          </button>
-          <button
-            onClick={() => setDateRange('all')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-              dateRange === 'all'
-                ? 'bg-white text-indigo-700 shadow-xs font-bold'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Semua Data
+            <Printer className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Cetak Dokumen Resmi</span>
           </button>
         </div>
       </div>
@@ -314,6 +335,192 @@ export const ReportExportManager: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Official Printable Evaluation & Quality Report Modal */}
+      {isPrintModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto print:p-0 print:bg-white print:static">
+          <div className="bg-white rounded-3xl max-w-4xl w-full shadow-2xl overflow-hidden my-auto flex flex-col max-h-[92vh] print:max-h-none print:shadow-none print:rounded-none print:border-none">
+            {/* Modal Controls (Hidden in Print) */}
+            <div className="p-4 bg-slate-900 text-white flex items-center justify-between no-print shrink-0">
+              <div className="flex items-center gap-2">
+                <Printer className="w-5 h-5 text-emerald-400" />
+                <span className="text-sm font-bold">
+                  Pratinjau Dokumen Rekapitulasi Mutu Resmi
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>Cetak / Simpan PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPrintModalOpen(false)}
+                  className="p-2 rounded-xl hover:bg-white/10 text-slate-300 hover:text-white transition cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Printable Content Paper Area */}
+            <div className="p-4 sm:p-8 overflow-y-auto flex-1 bg-slate-100 print:bg-white print:p-0 print:overflow-visible">
+              <div
+                id="printable-document"
+                className="bg-white p-6 sm:p-10 max-w-3xl mx-auto rounded-2xl border border-slate-200 shadow-xs print:border-none print:shadow-none print:p-0 print:max-w-none"
+              >
+                {/* 1. Official Kop Surat */}
+                <div className="flex items-center gap-4 sm:gap-5 pb-5 border-b-4 border-double border-slate-900">
+                  <div className="w-20 h-20 shrink-0 flex items-center justify-center p-1 border border-slate-200 rounded-xl bg-white">
+                    <img
+                      src="/images/logo_rsb.png"
+                      alt="Logo BAZNAS"
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <div className="flex-1 text-center sm:text-left">
+                    <h4 className="text-xs font-bold tracking-widest text-emerald-800 uppercase">
+                      BADAN AMIL ZAKAT NASIONAL (BAZNAS)
+                    </h4>
+                    <h2 className="text-base sm:text-xl font-black text-slate-900 tracking-tight leading-tight uppercase mt-0.5">
+                      {settings.businessName}
+                    </h2>
+                    <p className="text-[11px] text-slate-600 mt-1 leading-snug">
+                      Jl. WR. Supratman No. 13, Kel. Lere, Kec. Palu Barat, Kota Palu, Sulawesi Tengah 94221
+                    </p>
+                    <p className="text-[10px] text-slate-500 mt-0.5">
+                      Telepon / WhatsApp: {settings.phoneContact} &bull; Email: {settings.notificationEmail || 'rumahsehatbaznaspalu@gmail.com'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* 2. Document Title */}
+                <div className="text-center my-6">
+                  <h3 className="text-base sm:text-lg font-black text-slate-900 tracking-tight uppercase underline underline-offset-4 decoration-slate-900">
+                    LAPORAN REKAPITULASI PELAYANAN &amp; EVALUASI MUTU
+                  </h3>
+                  <p className="text-xs text-slate-600 font-semibold mt-1">
+                    Periode Evaluasi:{' '}
+                    {dateRange === '7days'
+                      ? '7 Hari Terakhir'
+                      : dateRange === '30days'
+                      ? '30 Hari Terakhir'
+                      : 'Seluruh Periode Operasional'}
+                    {' '}&bull; Dicetak pada: {new Date().toLocaleDateString('id-ID', { dateStyle: 'long' })}
+                  </p>
+                </div>
+
+                {/* 3. Key Performance Indicators Grid */}
+                <div className="grid grid-cols-3 gap-3 mb-6 text-center">
+                  <div className="p-3 rounded-xl border border-slate-300 bg-slate-50">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Total Komplain
+                    </p>
+                    <p className="text-xl font-black text-slate-900 mt-1">
+                      {filteredComplaints.length}
+                    </p>
+                    <p className="text-[10px] text-emerald-700 font-bold mt-0.5">
+                      {filteredComplaints.filter((c) => c.status === 'selesai').length} Selesai Teratasi
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-xl border border-slate-300 bg-slate-50">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Masukan &amp; Saran
+                    </p>
+                    <p className="text-xl font-black text-slate-900 mt-1">
+                      {filteredSuggestions.length}
+                    </p>
+                    <p className="text-[10px] text-indigo-700 font-bold mt-0.5">
+                      Ide Konstruktif
+                    </p>
+                  </div>
+                  <div className="p-3 rounded-xl border border-slate-300 bg-slate-50">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      Indeks Kepuasan
+                    </p>
+                    <p className="text-xl font-black text-emerald-700 mt-1">
+                      {filteredRatings.length > 0
+                        ? (
+                            filteredRatings.reduce((acc, r) => acc + r.averageScore, 0) /
+                            filteredRatings.length
+                          ).toFixed(1)
+                        : '5.0'} / 5.0
+                    </p>
+                    <p className="text-[10px] text-slate-500 font-medium mt-0.5">
+                      {filteredRatings.length} Responden
+                    </p>
+                  </div>
+                </div>
+
+                {/* 4. Service Points Summary Table */}
+                <div className="mb-6">
+                  <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">
+                    Rincian Beban Pelayanan per Titik Layanan
+                  </h4>
+                  <table className="w-full text-xs text-left border-collapse border border-slate-300">
+                    <thead>
+                      <tr className="bg-slate-100 text-slate-800 font-bold">
+                        <th className="p-2 border border-slate-300">No</th>
+                        <th className="p-2 border border-slate-300">Titik / Poli Layanan</th>
+                        <th className="p-2 border border-slate-300 text-center">Komplain Masuk</th>
+                        <th className="p-2 border border-slate-300 text-center">Status Selesai</th>
+                        <th className="p-2 border border-slate-300 text-center">Tingkat Penanganan</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {servicePoints.map((sp, idx) => {
+                        const totalC = filteredComplaints.filter(
+                          (c) => c.servicePointId === sp.id
+                        ).length;
+                        const doneC = filteredComplaints.filter(
+                          (c) => c.servicePointId === sp.id && c.status === 'selesai'
+                        ).length;
+                        const pct = totalC > 0 ? Math.round((doneC / totalC) * 100) : 100;
+                        return (
+                          <tr key={sp.id} className="text-slate-700">
+                            <td className="p-2 border border-slate-300 text-center">{idx + 1}</td>
+                            <td className="p-2 border border-slate-300 font-semibold">{sp.name}</td>
+                            <td className="p-2 border border-slate-300 text-center">{totalC}</td>
+                            <td className="p-2 border border-slate-300 text-center">{doneC}</td>
+                            <td className="p-2 border border-slate-300 text-center font-bold text-emerald-700">
+                              {totalC > 0 ? `${pct}%` : 'Nir-Komplain'}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* 5. Signature / Pengesahan Area */}
+                <div className="pt-8 mt-6 border-t border-slate-300 grid grid-cols-2 text-xs text-slate-800">
+                  <div>
+                    <p className="text-slate-500">Dicatat oleh:</p>
+                    <p className="font-bold mt-1">Petugas Pengawas Mutu &amp; Customer Care</p>
+                    <div className="h-16"></div>
+                    <p className="font-bold underline">( Tim Pengelola Klinik )</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-slate-500">
+                      Palu, {new Date().toLocaleDateString('id-ID', { dateStyle: 'long' })}
+                    </p>
+                    <p className="font-bold mt-1">
+                      Penanggung Jawab / Kepala Klinik Rumah Sehat BAZNAS Palu
+                    </p>
+                    <div className="h-16"></div>
+                    <p className="font-bold underline">( Yusuf Darwis, S.Kep )</p>
+                    <p className="text-[10px] text-slate-500">NIP. BAZNAS-PLU-2024</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

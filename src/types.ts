@@ -83,13 +83,15 @@ export interface QRCodeLocation {
   createdAt: string;
 }
 
-export type UserRole = 'owner' | 'staff';
+export type UserRole = 'admin';
 
 export interface Profile {
   id: string;
   fullName: string;
   role: UserRole;
   email: string;
+  username?: string;
+  password?: string;
   avatar?: string;
   phone?: string;
 }
@@ -99,11 +101,14 @@ export interface GeneralSettings {
   businessType: string;
   welcomeMessage: string;
   thankYouMessage: string;
+  aboutText?: string;
   address: string;
   phoneContact: string;
+  notificationEmail?: string;
+  notificationWhatsApp?: string;
+  operatingHours?: string;
+  instagram?: string;
   logoUrl?: string;
   allowAnonymous: boolean;
   enablePhotoUpload: boolean;
-  notificationEmail?: string;
-  notificationWhatsApp?: string;
 }
