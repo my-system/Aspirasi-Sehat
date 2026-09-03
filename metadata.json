@@ -1,0 +1,6 @@
+{
+  "name": "Sistem Komplain & Masukan QR Code",
+  "description": "Aplikasi komplain, masukan, dan rating kepuasan pengunjung via scan QR Code meja pendaftaran dilengkapi dashboard admin real-time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
