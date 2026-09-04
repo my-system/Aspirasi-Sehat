@@ -9,6 +9,7 @@ import {
   Users,
   ChevronDown,
   Sparkles,
+  LogOut,
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 
@@ -26,6 +27,7 @@ export const TopNavigation: React.FC = () => {
     switchActiveUser,
     resetDemoData,
     settings,
+    logout,
   } = useApp();
 
   const [isLocationDropdownOpen, setIsLocationDropdownOpen] = useState(false);
@@ -59,41 +61,23 @@ export const TopNavigation: React.FC = () => {
 
         {/* Center / Action Bar */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Mode Switcher Pills */}
-          <div
-            id="mode-switcher-container"
-            className="flex items-center bg-slate-100 p-0.5 sm:p-1 rounded-xl border border-slate-200"
-          >
+          {/* In Admin Mode: Shortcut to preview public view */}
+          {mode === 'admin' && (
             <button
               id="switch-to-public-mode-button"
               onClick={() => {
                 setMode('public');
                 setPublicPage('landing');
+                window.history.pushState(null, '', '/');
               }}
-              className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                mode === 'public'
-                  ? 'bg-white text-teal-700 shadow-xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
+              className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition shadow-2xs border border-slate-200"
+              title="Lihat Tampilan Pengunjung"
             >
-              <QrCode className="w-3.5 h-3.5 shrink-0" />
-              <span className="inline sm:hidden">Pengunjung</span>
-              <span className="hidden sm:inline">Pengunjung (Scan QR)</span>
+              <QrCode className="w-3.5 h-3.5 text-teal-600 shrink-0" />
+              <span className="hidden sm:inline">Lihat Layar Pengunjung</span>
+              <span className="sm:hidden">Pengunjung</span>
             </button>
-            <button
-              id="switch-to-admin-mode-button"
-              onClick={() => setMode('admin')}
-              className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                mode === 'admin'
-                  ? 'bg-white text-indigo-700 shadow-xs font-bold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-              <span className="inline sm:hidden">Admin</span>
-              <span className="hidden sm:inline">Dashboard Admin</span>
-            </button>
-          </div>
+          )}
 
           {/* If in Public Mode: Desk simulator dropdown & Track Ticket */}
           {mode === 'public' && (
@@ -212,9 +196,35 @@ export const TopNavigation: React.FC = () => {
                         )}
                       </button>
                     ))}
+
+                    {/* Logout Option */}
+                    <div className="pt-1 mt-1 border-t border-slate-100">
+                      <button
+                        id="admin-logout-dropdown-button"
+                        onClick={() => {
+                          setIsUserDropdownOpen(false);
+                          logout();
+                        }}
+                        className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 text-rose-600 hover:bg-rose-50 font-bold transition cursor-pointer"
+                      >
+                        <LogOut className="w-3.5 h-3.5 text-rose-600" />
+                        <span>Keluar (Logout)</span>
+                      </button>
+                    </div>
                   </div>
                 )}
               </div>
+
+              {/* Dedicated Logout Button */}
+              <button
+                id="admin-logout-quick-button"
+                onClick={logout}
+                title="Keluar dari Panel Admin (Logout)"
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100/80 rounded-lg border border-rose-200 transition cursor-pointer shadow-2xs"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Keluar</span>
+              </button>
 
               <button
                 id="reset-demo-data-button"

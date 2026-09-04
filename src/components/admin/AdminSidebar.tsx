@@ -19,6 +19,7 @@ import {
   ShieldAlert,
   Sparkles,
   SlidersHorizontal,
+  LogOut,
 } from 'lucide-react';
 
 interface NavItem {
@@ -51,6 +52,7 @@ export const AdminSidebar: React.FC = () => {
     setMode,
     setPublicPage,
     activeUser,
+    logout,
   } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -431,26 +433,41 @@ export const AdminSidebar: React.FC = () => {
             </div>
 
             {/* Drawer Footer Shortcut */}
-            <div className="p-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+            <div className="p-3 border-t border-slate-200 bg-slate-50 flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('public');
+                    setPublicPage('landing');
+                    window.history.pushState(null, '', '/');
+                    setIsMobileDrawerOpen(false);
+                  }}
+                  className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 text-xs font-bold text-teal-800 transition shadow-2xs"
+                >
+                  <QrCode className="w-4 h-4 text-teal-600" />
+                  <span>Simulasi Form Pengunjung</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsMobileDrawerOpen(false)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition"
+                >
+                  Tutup
+                </button>
+              </div>
+
               <button
                 type="button"
                 onClick={() => {
-                  setMode('public');
-                  setPublicPage('landing');
                   setIsMobileDrawerOpen(false);
+                  logout();
                 }}
-                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-white hover:bg-teal-50 border border-slate-200 text-xs font-bold text-teal-800 transition shadow-2xs"
+                className="w-full inline-flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-bold text-rose-700 transition"
               >
-                <QrCode className="w-4 h-4 text-teal-600" />
-                <span>Simulasi Form Pengunjung</span>
-                <ArrowUpRight className="w-3.5 h-3.5 text-slate-400" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsMobileDrawerOpen(false)}
-                className="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition"
-              >
-                Tutup
+                <LogOut className="w-4 h-4" />
+                <span>Keluar dari Panel Admin (Logout)</span>
               </button>
             </div>
           </div>
@@ -591,12 +608,13 @@ export const AdminSidebar: React.FC = () => {
         </div>
 
         {/* Footer info & Public Preview Shortcut */}
-        <div className="pt-4 mt-4 border-t border-slate-100 space-y-3">
+        <div className="pt-4 mt-4 border-t border-slate-100 space-y-2.5">
           <button
             id="btn-preview-public-from-sidebar"
             onClick={() => {
               setMode('public');
               setPublicPage('landing');
+              window.history.pushState(null, '', '/');
             }}
             className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-teal-50 hover:text-teal-900 text-slate-700 text-xs font-semibold border border-slate-200 hover:border-teal-200 transition group cursor-pointer shadow-2xs"
           >
@@ -622,6 +640,16 @@ export const AdminSidebar: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* Logout Button */}
+          <button
+            id="btn-sidebar-logout"
+            onClick={logout}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold border border-rose-200 transition cursor-pointer shadow-2xs active:scale-98"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Keluar dari Panel (Logout)</span>
+          </button>
         </div>
       </aside>
     </>

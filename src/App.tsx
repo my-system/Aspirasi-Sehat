@@ -20,9 +20,34 @@ import { QRCodeManager } from './components/admin/QRCodeManager';
 import { ReportExportManager } from './components/admin/ReportExportManager';
 import { StaffManager } from './components/admin/StaffManager';
 import { SettingsManager } from './components/admin/SettingsManager';
+import { AdminLoginPage } from './components/admin/AdminLoginPage';
 
 const AppContent: React.FC = () => {
-  const { mode, publicPage, adminTab } = useApp();
+  const {
+    mode,
+    setMode,
+    publicPage,
+    adminTab,
+    currentPath,
+    setCurrentPath,
+    isAdminAuthenticated,
+  } = useApp();
+
+  // If path is /admin/login OR user tries to access admin without authentication
+  if (currentPath === '/admin/login' || (mode === 'admin' && !isAdminAuthenticated)) {
+    return (
+      <>
+        <AdminLoginPage
+          onLoginSuccess={() => {
+            setMode('admin');
+            setCurrentPath('/admin');
+            window.history.replaceState(null, '', '/admin');
+          }}
+        />
+        <ToastContainer />
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
@@ -46,7 +71,7 @@ const AppContent: React.FC = () => {
           <TicketTrackerModal />
         </main>
       ) : (
-        /* Admin Dashboard Layout */
+        /* Admin Dashboard Layout (Protected) */
         <div className="flex-1 flex flex-col lg:flex-row max-w-7xl w-full mx-auto">
           <AdminSidebar />
 

@@ -174,7 +174,7 @@ export const SettingsManager: React.FC = () => {
                   Status: Aktif &amp; Terhubung
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="bg-white p-3 rounded-xl border border-slate-200 flex flex-col items-center text-center">
                   <div className="w-14 h-14 rounded-xl border border-slate-200 p-1 flex items-center justify-center bg-white mb-2 overflow-hidden shadow-xs">
                     <img
@@ -184,7 +184,7 @@ export const SettingsManager: React.FC = () => {
                     />
                   </div>
                   <p className="text-xs font-bold text-slate-800">Logo RSB Palu</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">1024x1024 High-Res</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Vektor / High-Res</p>
                 </div>
 
                 <div className="bg-white p-3 rounded-xl border border-slate-200 flex flex-col items-center text-center">
@@ -195,8 +195,8 @@ export const SettingsManager: React.FC = () => {
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <p className="text-xs font-bold text-slate-800">Gedung Tampak Depan</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">1376x768 Banner Utama</p>
+                  <p className="text-xs font-bold text-slate-800">Gedung Depan</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Banner Utama</p>
                 </div>
 
                 <div className="bg-white p-3 rounded-xl border border-slate-200 flex flex-col items-center text-center">
@@ -207,8 +207,20 @@ export const SettingsManager: React.FC = () => {
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <p className="text-xs font-bold text-slate-800">Ruang Tunggu Pasien</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">1200x896 Dokumentasi</p>
+                  <p className="text-xs font-bold text-slate-800">Ruang Tunggu</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Lobby &amp; Meja</p>
+                </div>
+
+                <div className="bg-white p-3 rounded-xl border border-slate-200 flex flex-col items-center text-center">
+                  <div className="w-full h-14 rounded-xl border border-slate-200 overflow-hidden mb-2 shadow-xs">
+                    <img
+                      src="/images/foto-ruang-pemeriksaan.jpg"
+                      alt="Ruang Tindakan Medis"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <p className="text-xs font-bold text-slate-800">Ruang Medis</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Pemeriksaan Pasien</p>
                 </div>
               </div>
             </div>

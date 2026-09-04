@@ -25,6 +25,12 @@ import {
   setStoredData,
   STORAGE_KEYS,
 } from '../lib/storage';
+import {
+  AdminAuthSession,
+  getAdminSession,
+  isUserAdminAuthenticated,
+  logoutAdmin,
+} from '../lib/supabase';
 
 export type PublicPage = 'landing' | 'komplain' | 'masukan' | 'rating' | 'terima-kasih';
 export type AdminTab =
@@ -52,6 +58,12 @@ interface AppContextType {
   setPublicPage: (page: PublicPage) => void;
   adminTab: AdminTab;
   setAdminTab: (tab: AdminTab) => void;
+  currentPath: string;
+  setCurrentPath: (path: string) => void;
+  isAdminAuthenticated: boolean;
+  setIsAdminAuthenticated: (auth: boolean) => void;
+  adminSession: AdminAuthSession | null;
+  logout: () => Promise<void>;
   activeLocation: QRCodeLocation | null;
   setActiveLocation: (loc: QRCodeLocation | null) => void;
   servicePoints: ServicePoint[];
@@ -186,24 +198,123 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isTrackingOpen, setIsTrackingOpen] = useState(false);
   const [selectedComplaintDetail, setSelectedComplaintDetail] = useState<Complaint | null>(null);
 
-  // Check URL query parameters for ?location=... or ?admin=true
+  // Authentication & Security state
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() => {
+    return getAdminSession() !== null;
+  });
+  const [adminSession, setAdminSession] = useState<AdminAuthSession | null>(() => {
+    return getAdminSession();
+  });
+  const [currentPath, setCurrentPath] = useState<string>(() => {
+    return typeof window !== 'undefined' ? window.location.pathname : '/';
+  });
+
+  // Verify session with Supabase or storage on mount
+  useEffect(() => {
+    isUserAdminAuthenticated().then((isAuth) => {
+      setIsAdminAuthenticated(isAuth);
+      if (isAuth) {
+        setAdminSession(getAdminSession());
+      } else {
+        setAdminSession(null);
+      }
+    });
+  }, []);
+
+  // Strict URL & Route Protection Guard
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const locCode = params.get('location');
-    if (locCode) {
-      const match = qrCodes.find((q) => q.code === locCode || q.id === locCode);
-      if (match) {
-        setActiveLocation(match);
-        // Increment scan count automatically
-        recordScan(match.id);
+
+    const handleLocationChange = () => {
+      const path = window.location.pathname;
+      setCurrentPath(path);
+
+      // 1. If path is /admin/login
+      if (path === '/admin/login') {
+        if (getAdminSession() !== null) {
+          // Already logged in, redirect to /admin overview
+          window.history.replaceState(null, '', '/admin');
+          setMode('admin');
+          setCurrentPath('/admin');
+        } else {
+          setMode('public');
+        }
+        return;
       }
-    }
-    const adminParam = params.get('admin');
-    if (adminParam === 'true') {
-      setMode('admin');
-    }
-  }, []);
+
+      // 2. If path is /admin or /admin/*
+      if (path.startsWith('/admin')) {
+        const hasSession = getAdminSession() !== null;
+        if (!hasSession) {
+          // STRICT SECURITY GUARD: unauthorized access to any /admin/* route
+          // MUST redirect immediately to /admin/login
+          window.history.replaceState(null, '', '/admin/login');
+          setMode('public');
+          setCurrentPath('/admin/login');
+          return;
+        }
+
+        // Authenticated admin accessing /admin/*
+        setMode('admin');
+        const sub = path.replace('/admin', '').replace(/^\//, '');
+        const validTabs: AdminTab[] = [
+          'overview',
+          'komplain',
+          'masukan',
+          'rating',
+          'poin-layanan',
+          'qr-generator',
+          'laporan',
+          'staff',
+          'pengaturan',
+        ];
+        if (validTabs.includes(sub as AdminTab)) {
+          setAdminTab(sub as AdminTab);
+        }
+        return;
+      }
+
+      // 3. Public paths: check query params
+      const params = new URLSearchParams(window.location.search);
+      const locCode = params.get('location');
+      if (locCode) {
+        const match = qrCodes.find((q) => q.code === locCode || q.id === locCode);
+        if (match) {
+          setActiveLocation(match);
+          recordScan(match.id);
+        }
+      }
+
+      // Even if ?admin=true is passed in query string, require authentication!
+      const adminParam = params.get('admin');
+      if (adminParam === 'true') {
+        const hasSession = getAdminSession() !== null;
+        if (hasSession) {
+          setMode('admin');
+          window.history.replaceState(null, '', '/admin');
+          setCurrentPath('/admin');
+        } else {
+          // Redirect to login!
+          window.history.replaceState(null, '', '/admin/login');
+          setMode('public');
+          setCurrentPath('/admin/login');
+        }
+      }
+    };
+
+    handleLocationChange();
+    window.addEventListener('popstate', handleLocationChange);
+    return () => window.removeEventListener('popstate', handleLocationChange);
+  }, [qrCodes]);
+
+  const logout = async () => {
+    await logoutAdmin();
+    setIsAdminAuthenticated(false);
+    setAdminSession(null);
+    setMode('public');
+    setCurrentPath('/admin/login');
+    window.history.replaceState(null, '', '/admin/login');
+  };
 
   // Sync to storage
   useEffect(() => {
@@ -596,6 +707,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setPublicPage,
         adminTab,
         setAdminTab,
+        currentPath,
+        setCurrentPath,
+        isAdminAuthenticated,
+        setIsAdminAuthenticated,
+        adminSession,
+        logout,
         activeLocation,
         setActiveLocation,
         servicePoints,
