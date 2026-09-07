@@ -42,13 +42,11 @@ export const QRCodeManager: React.FC = () => {
   const [qrImages, setQrImages] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    // Generate QR images for all locations
+    // Generate QR images for all locations targeting direct public URL
     qrCodes.forEach(async (q) => {
       try {
-        const fullUrl =
-          typeof window !== 'undefined'
-            ? `${window.location.origin}${window.location.pathname}?location=${q.code}`
-            : `https://rumahsehatbaznaspalu.id/?location=${q.code}`;
+        const baseUrl = 'https://aspirasi-sehat.vercel.app';
+        const fullUrl = `${baseUrl}/?location=${q.code}`;
         const url = await QRCode.toDataURL(fullUrl, {
           width: 300,
           margin: 2,
@@ -79,7 +77,7 @@ export const QRCodeManager: React.FC = () => {
       label: label.trim(),
       locationNote: locationNote.trim() || undefined,
       code: slug,
-      targetUrl: `?location=${slug}`,
+      targetUrl: `https://aspirasi-sehat.vercel.app/?location=${slug}`,
       isActive: true,
     });
 
@@ -185,8 +183,8 @@ export const QRCodeManager: React.FC = () => {
                       Membuat QR Code...
                     </div>
                   )}
-                  <p className="text-[10px] text-slate-400 mt-2 text-center truncate max-w-full">
-                    Target: ?location={loc.code}
+                  <p className="text-[10px] text-emerald-800 font-mono mt-2 text-center truncate max-w-full font-semibold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                    https://aspirasi-sehat.vercel.app/?location={loc.code}
                   </p>
                 </div>
               </div>

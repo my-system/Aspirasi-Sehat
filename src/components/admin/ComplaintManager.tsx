@@ -17,6 +17,8 @@ import {
   ChevronDown,
   X,
   ShieldAlert,
+  RefreshCw,
+  Database,
 } from 'lucide-react';
 import { Complaint, ComplaintStatus } from '../../types';
 
@@ -29,6 +31,10 @@ export const ComplaintManager: React.FC = () => {
     activeUser,
     selectedComplaintDetail,
     setSelectedComplaintDetail,
+    isCloudConnected,
+    isSyncingCloud,
+    syncDataFromCloud,
+    addToast,
   } = useApp();
 
   const [statusFilter, setStatusFilter] = useState<string>('semua');
@@ -130,11 +136,50 @@ export const ComplaintManager: React.FC = () => {
             Pantau dan tindak lanjuti setiap laporan keluhan pengunjung yang masuk via scan meja.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-500 font-semibold">Total:</span>
-          <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-900 text-xs font-bold">
-            {complaints.length} Tiket
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {isCloudConnected ? (
+            <span
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200"
+              title="Database Supabase aktif. Komplain dari HP pengunjung otomatis masuk ke sini."
+            >
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <Database className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Supabase Cloud Terhubung</span>
+            </span>
+          ) : (
+            <span
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200"
+              title="Aplikasi berjalan dalam mode penyimpanan browser lokal. Masukkan VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY di Vercel agar komplain dari HP pengunjung langsung tersimpan di Cloud Database."
+            >
+              <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+              <span>Penyimpanan Browser Lokal</span>
+            </span>
+          )}
+
+          <button
+            type="button"
+            onClick={async () => {
+              await syncDataFromCloud();
+              addToast({
+                type: 'info',
+                title: 'Pembaruan Selesai',
+                message: isCloudConnected
+                  ? 'Data komplain telah disinkronkan dengan database Supabase Cloud.'
+                  : 'Data lokal telah diperbarui.',
+              });
+            }}
+            disabled={isSyncingCloud}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer disabled:opacity-50"
+            title="Muat ulang data komplain terbaru"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 text-indigo-600 ${isSyncingCloud ? 'animate-spin' : ''}`} />
+            <span>{isSyncingCloud ? 'Menyinkronkan...' : 'Sinkronkan Data'}</span>
+          </button>
+
+          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-900 text-xs font-bold border border-slate-200">
+            <span className="text-slate-500">Total:</span>
+            <span>{complaints.length} Tiket</span>
+          </div>
         </div>
       </div>
 

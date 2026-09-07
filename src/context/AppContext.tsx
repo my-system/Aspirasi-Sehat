@@ -30,6 +30,14 @@ import {
   getAdminSession,
   isUserAdminAuthenticated,
   logoutAdmin,
+  isSupabaseConfigured,
+  dbInsertComplaint,
+  dbFetchComplaints,
+  dbUpdateComplaint,
+  dbInsertSuggestion,
+  dbFetchSuggestions,
+  dbInsertRating,
+  dbFetchRatings,
 } from '../lib/supabase';
 
 export type PublicPage = 'landing' | 'komplain' | 'masukan' | 'rating' | 'terima-kasih';
@@ -64,6 +72,9 @@ interface AppContextType {
   setIsAdminAuthenticated: (auth: boolean) => void;
   adminSession: AdminAuthSession | null;
   logout: () => Promise<void>;
+  isCloudConnected: boolean;
+  isSyncingCloud: boolean;
+  syncDataFromCloud: () => Promise<void>;
   activeLocation: QRCodeLocation | null;
   setActiveLocation: (loc: QRCodeLocation | null) => void;
   servicePoints: ServicePoint[];
@@ -209,7 +220,51 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return typeof window !== 'undefined' ? window.location.pathname : '/';
   });
 
-  // Verify session with Supabase or storage on mount
+  // Cloud database sync state
+  const [isSyncingCloud, setIsSyncingCloud] = useState<boolean>(false);
+  const isCloudConnected = isSupabaseConfigured();
+
+  const syncDataFromCloud = async () => {
+    if (!isSupabaseConfigured()) return;
+    setIsSyncingCloud(true);
+    try {
+      const [cloudComplaints, cloudSuggestions, cloudRatings] = await Promise.all([
+        dbFetchComplaints(),
+        dbFetchSuggestions(),
+        dbFetchRatings(),
+      ]);
+
+      if (cloudComplaints && cloudComplaints.length > 0) {
+        setComplaints((prevLocal) => {
+          const cloudIds = new Set(cloudComplaints.map((c) => c.id));
+          const localOnly = prevLocal.filter((c) => !cloudIds.has(c.id));
+          return [...localOnly, ...cloudComplaints];
+        });
+      }
+
+      if (cloudSuggestions && cloudSuggestions.length > 0) {
+        setSuggestions((prevLocal) => {
+          const cloudIds = new Set(cloudSuggestions.map((s) => s.id));
+          const localOnly = prevLocal.filter((s) => !cloudIds.has(s.id));
+          return [...localOnly, ...cloudSuggestions];
+        });
+      }
+
+      if (cloudRatings && cloudRatings.length > 0) {
+        setRatings((prevLocal) => {
+          const cloudIds = new Set(cloudRatings.map((r) => r.id));
+          const localOnly = prevLocal.filter((r) => !cloudIds.has(r.id));
+          return [...localOnly, ...cloudRatings];
+        });
+      }
+    } catch (e) {
+      console.warn('Sync from cloud failed', e);
+    } finally {
+      setIsSyncingCloud(false);
+    }
+  };
+
+  // Verify session with Supabase or storage on mount and sync cloud data
   useEffect(() => {
     isUserAdminAuthenticated().then((isAuth) => {
       setIsAdminAuthenticated(isAuth);
@@ -219,6 +274,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setAdminSession(null);
       }
     });
+
+    if (isSupabaseConfigured()) {
+      syncDataFromCloud();
+      const interval = setInterval(syncDataFromCloud, 30000);
+      return () => clearInterval(interval);
+    }
   }, []);
 
   // Strict URL & Route Protection Guard
@@ -408,6 +469,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     setComplaints((prev) => [newComplaint, ...prev]);
+    // Save to Supabase Cloud if configured
+    dbInsertComplaint(newComplaint);
+
     if (activeLocation) {
       recordScan(activeLocation.id);
     }
@@ -449,6 +513,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     setSuggestions((prev) => [newSuggestion, ...prev]);
+    // Save to Supabase Cloud if configured
+    dbInsertSuggestion(newSuggestion);
+
     if (activeLocation) {
       recordScan(activeLocation.id);
     }
@@ -496,6 +563,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     setRatings((prev) => [newRating, ...prev]);
+    // Save to Supabase Cloud if configured
+    dbInsertRating(newRating);
+
     if (activeLocation) {
       recordScan(activeLocation.id);
     }
@@ -539,6 +609,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return c;
       })
     );
+
+    // Sync update to Supabase Cloud if configured
+    dbUpdateComplaint(id, updates);
+
     addToast({
       type: 'info',
       title: 'Status Diperbarui',
@@ -713,6 +787,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setIsAdminAuthenticated,
         adminSession,
         logout,
+        isCloudConnected,
+        isSyncingCloud,
+        syncDataFromCloud,
         activeLocation,
         setActiveLocation,
         servicePoints,
