@@ -160,6 +160,8 @@ interface AppContextType {
   // Public Ticket Tracking Dialog
   isTrackingOpen: boolean;
   setIsTrackingOpen: (open: boolean) => void;
+  trackingTicket: string;
+  setTrackingTicket: (ticket: string) => void;
   selectedComplaintDetail: Complaint | null;
   setSelectedComplaintDetail: (c: Complaint | null) => void;
 }
@@ -209,6 +211,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [toasts, setToasts] = useState<ToastNotification[]>([]);
   const [isTrackingOpen, setIsTrackingOpen] = useState(false);
+  const [trackingTicket, setTrackingTicket] = useState<string>('');
   const [selectedComplaintDetail, setSelectedComplaintDetail] = useState<Complaint | null>(null);
 
   // Authentication & Security state
@@ -359,6 +362,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setActiveLocation(match);
           recordScan(match.id);
         }
+      }
+
+      // Check ?track= ticket parameter for direct WhatsApp/QR status check
+      const trackParam = params.get('track');
+      if (trackParam) {
+        setTrackingTicket(trackParam.trim().toUpperCase());
+        setIsTrackingOpen(true);
       }
 
       // Even if ?admin=true is passed in query string, require authentication!
@@ -840,6 +850,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         resetDemoData,
         isTrackingOpen,
         setIsTrackingOpen,
+        trackingTicket,
+        setTrackingTicket,
         selectedComplaintDetail,
         setSelectedComplaintDetail,
       }}

@@ -50,6 +50,17 @@ export const ThankYouView: React.FC = () => {
     return 'Terima Kasih Atas Penilaian Anda';
   };
 
+  const shareToWhatsApp = () => {
+    if (!latestSubmission?.ticketNumber) return;
+    const ticket = latestSubmission.ticketNumber;
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://aspirasi-sehat.vercel.app';
+    const trackUrl = `${origin}/?track=${encodeURIComponent(ticket)}`;
+    const text = `*BUKTI PENYAMPAIAN ASPIRASI - RUMAH SEHAT BAZNAS PALU*\n\nNomor Tiket: *${ticket}*\nJenis: *${latestSubmission.type === 'komplain' ? 'Komplain Pelayanan' : 'Masukan & Saran'}*\nWaktu: ${new Date().toLocaleString('id-ID')}\n\nPantau status tindak lanjut tiket Anda di sini:\n${trackUrl}\n\n_Simpan pesan ini sebagai bukti tanda terima resmi._`;
+    
+    const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+  };
+
   return (
     <div id="thank-you-view" className="max-w-xl mx-auto text-center py-3 sm:py-6">
       <div className="bg-white rounded-3xl border border-slate-200 shadow-md p-5 sm:p-10 relative overflow-hidden">
@@ -90,9 +101,22 @@ export const ThankYouView: React.FC = () => {
                 <Copy className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-[11px] text-slate-400 mt-1.5">
-              Simpan kode ini untuk mengecek status tindak lanjut kapan saja.
-            </p>
+            
+            {/* Direct WhatsApp Save Ticket Button */}
+            <div className="mt-3.5 pt-3 border-t border-slate-200/80">
+              <button
+                id="btn-save-to-whatsapp"
+                type="button"
+                onClick={shareToWhatsApp}
+                className="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold transition flex items-center justify-center gap-2 shadow-xs active:scale-[0.99]"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" />
+                <span>Simpan Tiket ke WhatsApp Saya</span>
+              </button>
+              <p className="text-[11px] text-slate-500 mt-2">
+                Kirimkan tautan pelacakan ke nomor WhatsApp pribadi Anda agar bukti tiket tidak hilang.
+              </p>
+            </div>
           </div>
         )}
 

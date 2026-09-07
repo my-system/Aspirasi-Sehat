@@ -19,14 +19,40 @@ export const TicketTrackerModal: React.FC = () => {
     setIsTrackingOpen,
     complaints,
     suggestions,
+    trackingTicket,
+    setTrackingTicket,
   } = useApp();
 
-  const [searchCode, setSearchCode] = useState('');
+  const [searchCode, setSearchCode] = useState(trackingTicket || '');
   const [searchedItem, setSearchedItem] = useState<{
     type: 'komplain' | 'masukan';
     data: any;
   } | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
+
+  // Auto search if trackingTicket is set (e.g. from WhatsApp link ?track=TKT-...)
+  React.useEffect(() => {
+    if (isTrackingOpen && trackingTicket) {
+      setSearchCode(trackingTicket);
+      const query = trackingTicket.trim().toUpperCase();
+      setHasSearched(true);
+      const foundComplaint = complaints.find(
+        (c) => c.ticketNumber.toUpperCase() === query
+      );
+      if (foundComplaint) {
+        setSearchedItem({ type: 'komplain', data: foundComplaint });
+        return;
+      }
+      const foundSuggestion = suggestions.find(
+        (s) => s.ticketNumber.toUpperCase() === query
+      );
+      if (foundSuggestion) {
+        setSearchedItem({ type: 'masukan', data: foundSuggestion });
+        return;
+      }
+      setSearchedItem(null);
+    }
+  }, [isTrackingOpen, trackingTicket, complaints, suggestions]);
 
   if (!isTrackingOpen) return null;
 

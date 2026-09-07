@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { RatingItem } from '../../types';
+import { playStarFeedback } from '../../lib/interactionUtils';
 
 export const RatingForm: React.FC = () => {
   const {
@@ -41,6 +42,8 @@ export const RatingForm: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const setPointScore = (pointId: string, score: number) => {
+    // Play subtle pleasant sound and haptic vibration feedback
+    playStarFeedback(score);
     setScores((prev) => ({ ...prev, [pointId]: score }));
   };
 

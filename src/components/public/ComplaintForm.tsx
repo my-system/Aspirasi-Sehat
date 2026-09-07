@@ -16,6 +16,8 @@ import {
   Phone,
 } from 'lucide-react';
 
+import { compressImage } from '../../lib/interactionUtils';
+
 export const ComplaintForm: React.FC = () => {
   const {
     servicePoints,
@@ -40,6 +42,7 @@ export const ComplaintForm: React.FC = () => {
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
   const [photoName, setPhotoName] = useState<string | undefined>(undefined);
   const [photoSize, setPhotoSize] = useState<string | undefined>(undefined);
+  const [isCompressing, setIsCompressing] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -47,26 +50,35 @@ export const ComplaintForm: React.FC = () => {
   // Anti-spam simple challenge
   const [mathAnswer, setMathAnswer] = useState('');
 
-  const processFile = (file: File) => {
+  const processFile = async (file: File) => {
     if (!file.type.startsWith('image/')) {
       setErrorMsg('Hanya file gambar (JPG, PNG, WEBP) yang diperbolehkan.');
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      setErrorMsg('Ukuran file foto maksimal 5 MB.');
+    if (file.size > 15 * 1024 * 1024) {
+      setErrorMsg('Ukuran file foto maksimal 15 MB.');
       return;
     }
 
     setErrorMsg(null);
-    setPhotoName(file.name);
-    setPhotoSize((file.size / (1024 * 1024)).toFixed(2) + ' MB');
+    setIsCompressing(true);
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      setPhotoUrl(reader.result as string);
-    };
-    reader.readAsDataURL(file);
+    try {
+      // Auto compress image to max 1280px and ~200-350KB
+      const compressed = await compressImage(file, 1280, 1280, 0.78);
+      setPhotoName(file.name);
+      setPhotoSize(
+        compressed.sizeKb > 1024
+          ? `${(compressed.sizeKb / 1024).toFixed(1)} MB (dari ${(compressed.originalSizeKb / 1024).toFixed(1)} MB)`
+          : `${compressed.sizeKb} KB (dikompresi dari ${compressed.originalSizeKb} KB)`
+      );
+      setPhotoUrl(compressed.dataUrl);
+    } catch {
+      setErrorMsg('Gagal memproses dan mengompresi foto. Silakan coba foto lain.');
+    } finally {
+      setIsCompressing(false);
+    }
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -317,6 +329,16 @@ export const ComplaintForm: React.FC = () => {
                     </p>
                   </div>
                 </div>
+              ) : isCompressing ? (
+                <div className="border-2 border-dashed border-rose-300 rounded-xl p-6 flex flex-col items-center justify-center bg-rose-50/40 text-center animate-pulse">
+                  <div className="w-8 h-8 rounded-full border-2 border-rose-600 border-t-transparent animate-spin mb-2" />
+                  <span className="text-xs font-bold text-rose-700">
+                    Mengompresi resolusi foto agar ringan &amp; hemat kuota...
+                  </span>
+                  <span className="text-[11px] text-slate-500 mt-1">
+                    Mohon tunggu sebentar
+                  </span>
+                </div>
               ) : (
                 <label
                   onDragOver={(e) => {
@@ -336,7 +358,7 @@ export const ComplaintForm: React.FC = () => {
                     Tarik dan lepaskan foto ke sini, atau klik untuk memilih
                   </span>
                   <span className="text-[11px] text-slate-400 mt-0.5">
-                    Kamera HP / Galeri foto (JPG, PNG, WebP &bull; Maks. 5 MB)
+                    Kamera HP / Galeri foto (Otomatis dikompresi ringan &bull; Maks. 15 MB)
                   </span>
                   <input
                     type="file"
