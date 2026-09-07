@@ -256,6 +256,42 @@ export const dbInsertComplaint = async (complaint: Complaint): Promise<boolean> 
 };
 
 /**
+ * Check whether Supabase is configured and tables are created
+ */
+export const checkSupabaseTableStatus = async (): Promise<{
+  connected: boolean;
+  tablesReady: boolean;
+  error?: string;
+}> => {
+  const supabase = getSupabase();
+  if (!supabase) {
+    return {
+      connected: false,
+      tablesReady: false,
+      error: 'Supabase URL atau Key belum dikonfigurasi di Environment Variables.',
+    };
+  }
+
+  try {
+    const { error } = await supabase.from('complaints').select('id').limit(1);
+    if (error) {
+      if (error.code === 'PGRST205' || error.message?.includes('Could not find the table')) {
+        return {
+          connected: true,
+          tablesReady: false,
+          error:
+            "Tabel 'complaints' belum dibuat di Supabase. Silakan jalankan script supabase_schema.sql di SQL Editor Supabase.",
+        };
+      }
+      return { connected: true, tablesReady: false, error: error.message };
+    }
+    return { connected: true, tablesReady: true };
+  } catch (e: any) {
+    return { connected: false, tablesReady: false, error: e?.message };
+  }
+};
+
+/**
  * Fetch all complaints from Supabase database
  */
 export const dbFetchComplaints = async (): Promise<Complaint[] | null> => {

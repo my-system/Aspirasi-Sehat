@@ -33,6 +33,7 @@ export const ComplaintManager: React.FC = () => {
     setSelectedComplaintDetail,
     isCloudConnected,
     isSyncingCloud,
+    cloudTableStatus,
     syncDataFromCloud,
     addToast,
   } = useApp();
@@ -138,18 +139,29 @@ export const ComplaintManager: React.FC = () => {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {isCloudConnected ? (
-            <span
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200"
-              title="Database Supabase aktif. Komplain dari HP pengunjung otomatis masuk ke sini."
-            >
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <Database className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Supabase Cloud Terhubung</span>
-            </span>
+            cloudTableStatus.tablesReady ? (
+              <span
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200"
+                title="Database Supabase aktif & siap menerima data dari HP pengunjung."
+              >
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <Database className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Supabase Cloud Terhubung</span>
+              </span>
+            ) : (
+              <span
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-900 border border-rose-200"
+                title="Supabase terhubung tapi tabel 'complaints' belum dibuat di Supabase SQL Editor."
+              >
+                <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                <Database className="w-3.5 h-3.5 text-rose-600" />
+                <span>Tabel Supabase Belum Dibuat</span>
+              </span>
+            )
           ) : (
             <span
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200"
-              title="Aplikasi berjalan dalam mode penyimpanan browser lokal. Masukkan VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY di Vercel agar komplain dari HP pengunjung langsung tersimpan di Cloud Database."
+              title="Aplikasi berjalan dalam mode penyimpanan browser lokal. Masukkan NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY di Vercel agar komplain dari HP pengunjung langsung tersimpan di Cloud Database."
             >
               <span className="w-2 h-2 rounded-full bg-amber-500"></span>
               <span>Penyimpanan Browser Lokal</span>
@@ -164,7 +176,9 @@ export const ComplaintManager: React.FC = () => {
                 type: 'info',
                 title: 'Pembaruan Selesai',
                 message: isCloudConnected
-                  ? 'Data komplain telah disinkronkan dengan database Supabase Cloud.'
+                  ? cloudTableStatus.tablesReady
+                    ? 'Data komplain telah disinkronkan dengan database Supabase Cloud.'
+                    : 'Tabel complaints belum ada di Supabase. Silakan buat tabel di SQL Editor.'
                   : 'Data lokal telah diperbarui.',
               });
             }}
@@ -182,6 +196,33 @@ export const ComplaintManager: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Supabase Table Missing Warning Banner */}
+      {isCloudConnected && !cloudTableStatus.tablesReady && (
+        <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-950 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-4 animate-in fade-in">
+          <div className="flex items-start gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-amber-200 text-amber-900 flex items-center justify-center shrink-0 border border-amber-300">
+              <ShieldAlert className="w-5 h-5 text-amber-800" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h4 className="text-sm font-bold text-amber-950">
+                  Wajib Buat Tabel Database di Supabase
+                </h4>
+                <span className="text-[10px] font-bold bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full border border-amber-300">
+                  Perlu Tindakan Sekali Saja
+                </span>
+              </div>
+              <p className="text-xs text-amber-800 mt-1 leading-relaxed">
+                Koneksi ke Supabase berhasil, namun tabel <code className="font-mono font-bold bg-white/70 px-1 py-0.5 rounded">public.complaints</code> belum dibuat di project Supabase Anda. Akibatnya komplain dari HP pengunjung belum bisa disimpan ke cloud.
+              </p>
+              <p className="text-xs text-amber-900 font-semibold mt-1">
+                👉 <strong>Solusi:</strong> Buka <strong>Supabase Dashboard &gt; SQL Editor</strong>, lalu jalankan script dari berkas <span className="font-mono bg-white/70 px-1.5 py-0.5 rounded border border-amber-300">supabase_schema.sql</span> di repositori Anda.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Filter and Search Controls */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">

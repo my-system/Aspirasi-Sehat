@@ -38,6 +38,7 @@ import {
   dbFetchSuggestions,
   dbInsertRating,
   dbFetchRatings,
+  checkSupabaseTableStatus,
 } from '../lib/supabase';
 
 export type PublicPage = 'landing' | 'komplain' | 'masukan' | 'rating' | 'terima-kasih';
@@ -74,6 +75,7 @@ interface AppContextType {
   logout: () => Promise<void>;
   isCloudConnected: boolean;
   isSyncingCloud: boolean;
+  cloudTableStatus: { connected: boolean; tablesReady: boolean; error?: string };
   syncDataFromCloud: () => Promise<void>;
   activeLocation: QRCodeLocation | null;
   setActiveLocation: (loc: QRCodeLocation | null) => void;
@@ -223,11 +225,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Cloud database sync state
   const [isSyncingCloud, setIsSyncingCloud] = useState<boolean>(false);
   const isCloudConnected = isSupabaseConfigured();
+  const [cloudTableStatus, setCloudTableStatus] = useState<{
+    connected: boolean;
+    tablesReady: boolean;
+    error?: string;
+  }>({ connected: isSupabaseConfigured(), tablesReady: true });
 
   const syncDataFromCloud = async () => {
     if (!isSupabaseConfigured()) return;
     setIsSyncingCloud(true);
     try {
+      const status = await checkSupabaseTableStatus();
+      setCloudTableStatus(status);
+
+      if (!status.tablesReady) {
+        setIsSyncingCloud(false);
+        return;
+      }
+
       const [cloudComplaints, cloudSuggestions, cloudRatings] = await Promise.all([
         dbFetchComplaints(),
         dbFetchSuggestions(),
@@ -789,6 +804,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         logout,
         isCloudConnected,
         isSyncingCloud,
+        cloudTableStatus,
         syncDataFromCloud,
         activeLocation,
         setActiveLocation,
