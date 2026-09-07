@@ -136,6 +136,60 @@ export const LandingView: React.FC = () => {
       </div>
 
       {/* ══════════════════════════════════════════════════════════════ */}
+      {/* 4 Pilar Komitmen Mutu Layanan (Memperkaya Layout Widescreen) */}
+      {/* ══════════════════════════════════════════════════════════════ */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[
+          {
+            title: 'Respon Cepat',
+            desc: 'Ditindaklanjuti tim piket RSB',
+            badge: 'Prioritas',
+            color: 'text-rose-700 bg-rose-50 border-rose-100',
+            dot: 'bg-rose-500',
+          },
+          {
+            title: '100% Rahasia',
+            desc: 'Pilihan pelaporan anonim aman',
+            badge: 'Terlindungi',
+            color: 'text-emerald-700 bg-emerald-50 border-emerald-100',
+            dot: 'bg-emerald-500',
+          },
+          {
+            title: 'Evaluasi Harian',
+            desc: 'Catatan dibahas rutin manajemen',
+            badge: 'Akuntabel',
+            color: 'text-blue-700 bg-blue-50 border-blue-100',
+            dot: 'bg-blue-500',
+          },
+          {
+            title: 'Standar Mutu BAZNAS',
+            desc: 'Pelayanan ramah bagi mustahik',
+            badge: 'Amanah',
+            color: 'text-teal-700 bg-teal-50 border-teal-100',
+            dot: 'bg-teal-500',
+          },
+        ].map((item, idx) => (
+          <div
+            key={idx}
+            className={`p-3.5 sm:p-4 rounded-2xl border ${item.color} flex flex-col justify-between transition hover:shadow-xs`}
+          >
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <span className="text-xs sm:text-[13px] font-bold text-slate-900 flex items-center gap-1.5">
+                <span className={`w-2 h-2 rounded-full ${item.dot}`} />
+                {item.title}
+              </span>
+              <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-white/80 border border-current/15">
+                {item.badge}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-600 leading-snug">
+              {item.desc}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      {/* ══════════════════════════════════════════════════════════════ */}
       {/* Ticket Tracking Banner */}
       {/* ══════════════════════════════════════════════════════════════ */}
       <div

@@ -60,16 +60,22 @@ export const PublicHeader: React.FC = () => {
             </p>
           </div>
 
-          {/* Bottom: cek tiket shortcut */}
-          <div className="flex items-center justify-center sm:justify-start">
+          {/* Bottom: cek tiket shortcut & Live Metrics */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
             <button
               id="header-tracking-open-btn"
               onClick={() => setIsTrackingOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 active:bg-white/30 backdrop-blur-md border border-white/25 text-xs sm:text-sm text-white font-semibold transition-all duration-200 cursor-pointer shadow active:scale-[0.98] group"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 active:bg-white/30 backdrop-blur-md border border-white/25 text-xs sm:text-sm text-white font-semibold transition-all duration-200 cursor-pointer shadow-xs active:scale-[0.98] group"
             >
               <Search className="w-3.5 h-3.5 text-emerald-300 group-hover:scale-110 transition-transform" />
               <span>Punya Nomor Tiket? Cek Status Penanganan</span>
             </button>
+
+            {/* Quick Metrics Tag */}
+            <div className="hidden md:flex items-center gap-2 text-[11px] text-slate-300 bg-black/40 backdrop-blur-md px-3.5 py-1.5 rounded-xl border border-white/10">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>Layanan Terbuka &amp; Bebas Biaya Bagi Mustahik &bull; Respons Terpantau</span>
+            </div>
           </div>
         </div>
       </div>
