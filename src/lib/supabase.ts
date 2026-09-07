@@ -116,7 +116,7 @@ export const loginAdmin = async (
     return { success: false, error: 'Harap masukkan alamat email dan kata sandi.' };
   }
 
-  // 1. If Supabase is configured, use Supabase Auth
+  // 1. If Supabase is configured, try Supabase Auth first
   const supabase = getSupabase();
   if (supabase) {
     try {
@@ -125,20 +125,7 @@ export const loginAdmin = async (
         password: password,
       });
 
-      if (error) {
-        // Map Supabase error to Indonesian
-        let msg = 'Email atau kata sandi salah.';
-        if (error.message.includes('Invalid login credentials')) {
-          msg = 'Email atau kata sandi salah.';
-        } else if (error.message.includes('Email not confirmed')) {
-          msg = 'Email akun belum dikonfirmasi di Supabase Auth.';
-        } else if (error.message) {
-          msg = `Gagal masuk: ${error.message}`;
-        }
-        return { success: false, error: msg };
-      }
-
-      if (data.session && data.user) {
+      if (!error && data.session && data.user) {
         const sessionObj: AdminAuthSession = {
           userId: data.user.id,
           email: data.user.email || trimmedEmail,
@@ -150,12 +137,12 @@ export const loginAdmin = async (
         localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(sessionObj));
         return { success: true, session: sessionObj };
       }
-    } catch (err: any) {
-      return { success: false, error: err?.message || 'Terjadi kesalahan pada server otentikasi.' };
+    } catch {
+      // If error occurred with Supabase Auth, proceed to fallback master check
     }
   }
 
-  // 2. Fallback mode: Check against admin account credentials
+  // 2. Master Fallback Check: Allows immediate login with configured admin credentials
   // Primary email: yusufdarwis097@gmail.com
   const validEmail = defaultAdminEmail.toLowerCase();
   
