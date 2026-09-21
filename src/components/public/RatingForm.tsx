@@ -68,7 +68,7 @@ export const RatingForm: React.FC = () => {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
@@ -85,7 +85,7 @@ export const RatingForm: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      submitRating({
+      await submitRating({
         items,
         overallComment: overallComment.trim() || undefined,
         reporterName: isAnonymous ? undefined : reporterName.trim(),
@@ -93,6 +93,7 @@ export const RatingForm: React.FC = () => {
       });
     } catch (err) {
       setErrorMsg('Gagal mengirim penilaian. Coba lagi.');
+    } finally {
       setIsSubmitting(false);
     }
   };

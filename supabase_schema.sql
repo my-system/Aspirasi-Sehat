@@ -129,3 +129,79 @@ CREATE POLICY "Public select ratings"
 ON public.ratings FOR SELECT 
 TO public, anon, authenticated 
 USING (true);
+
+-- ══════════════════════════════════════════════════════════════════════════════
+-- 4. TABEL POIN LAYANAN (SERVICE POINTS)
+-- ══════════════════════════════════════════════════════════════════════════════
+CREATE TABLE IF NOT EXISTS public.service_points (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL CHECK (category IN ('komplain', 'rating', 'both')),
+  description TEXT,
+  is_active BOOLEAN DEFAULT true,
+  order_index INT DEFAULT 0,
+  created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+ALTER TABLE public.service_points ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Public read service_points" 
+ON public.service_points FOR SELECT TO public, anon, authenticated USING (true);
+
+CREATE POLICY "Public insert service_points" 
+ON public.service_points FOR INSERT TO public, anon, authenticated WITH CHECK (true);
+
+CREATE POLICY "Public update service_points" 
+ON public.service_points FOR UPDATE TO public, anon, authenticated USING (true) WITH CHECK (true);
+
+CREATE POLICY "Public delete service_points" 
+ON public.service_points FOR DELETE TO public, anon, authenticated USING (true);
+
+-- ══════════════════════════════════════════════════════════════════════════════
+-- 5. TABEL LOKASI MEJA QR CODE (QR CODES)
+-- ══════════════════════════════════════════════════════════════════════════════
+CREATE TABLE IF NOT EXISTS public.qr_codes (
+  id TEXT PRIMARY KEY,
+  label TEXT NOT NULL,
+  location_note TEXT,
+  code TEXT UNIQUE NOT NULL,
+  target_url TEXT NOT NULL,
+  scan_count INT DEFAULT 0,
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+ALTER TABLE public.qr_codes ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Public read qr_codes" 
+ON public.qr_codes FOR SELECT TO public, anon, authenticated USING (true);
+
+CREATE POLICY "Public insert qr_codes" 
+ON public.qr_codes FOR INSERT TO public, anon, authenticated WITH CHECK (true);
+
+CREATE POLICY "Public update qr_codes" 
+ON public.qr_codes FOR UPDATE TO public, anon, authenticated USING (true) WITH CHECK (true);
+
+CREATE POLICY "Public delete qr_codes" 
+ON public.qr_codes FOR DELETE TO public, anon, authenticated USING (true);
+
+-- ══════════════════════════════════════════════════════════════════════════════
+-- 6. TABEL PENGATURAN UMUM WEBSITE (APP SETTINGS)
+-- ══════════════════════════════════════════════════════════════════════════════
+CREATE TABLE IF NOT EXISTS public.app_settings (
+  id TEXT PRIMARY KEY DEFAULT 'general_settings',
+  data JSONB NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+ALTER TABLE public.app_settings ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Public read app_settings" 
+ON public.app_settings FOR SELECT TO public, anon, authenticated USING (true);
+
+CREATE POLICY "Public upsert app_settings" 
+ON public.app_settings FOR INSERT TO public, anon, authenticated WITH CHECK (true);
+
+CREATE POLICY "Public update app_settings" 
+ON public.app_settings FOR UPDATE TO public, anon, authenticated USING (true) WITH CHECK (true);
+

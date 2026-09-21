@@ -21,6 +21,7 @@ export const SuggestionManager: React.FC = () => {
 
   const [editingStatus, setEditingStatus] = useState<SuggestionStatus>('baru');
   const [editingNotes, setEditingNotes] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   const openModal = (sug: Suggestion) => {
     setSelectedSuggestion(sug);
@@ -32,17 +33,22 @@ export const SuggestionManager: React.FC = () => {
     setSelectedSuggestion(null);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!selectedSuggestion) return;
-    updateSuggestion(selectedSuggestion.id, {
-      status: editingStatus,
-      adminNotes: editingNotes.trim() || undefined,
-    });
-    setSelectedSuggestion({
-      ...selectedSuggestion,
-      status: editingStatus,
-      adminNotes: editingNotes.trim() || undefined,
-    });
+    setIsSaving(true);
+    try {
+      await updateSuggestion(selectedSuggestion.id, {
+        status: editingStatus,
+        adminNotes: editingNotes.trim() || undefined,
+      });
+      setSelectedSuggestion({
+        ...selectedSuggestion,
+        status: editingStatus,
+        adminNotes: editingNotes.trim() || undefined,
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const filteredSuggestions = suggestions.filter((s) => {
@@ -270,10 +276,17 @@ export const SuggestionManager: React.FC = () => {
                 Tutup
               </button>
               <button
+                disabled={isSaving}
                 onClick={handleSave}
-                className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition"
+                className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-xs font-bold transition flex items-center gap-1.5"
               >
-                Simpan Status
+                {isSaving && (
+                  <svg className="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                  </svg>
+                )}
+                <span>{isSaving ? 'Menyimpan...' : 'Simpan Status'}</span>
               </button>
             </div>
           </div>

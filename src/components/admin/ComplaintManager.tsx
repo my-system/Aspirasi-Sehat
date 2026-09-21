@@ -46,6 +46,7 @@ export const ComplaintManager: React.FC = () => {
   const [editingStatus, setEditingStatus] = useState<ComplaintStatus>('baru');
   const [editingNotes, setEditingNotes] = useState('');
   const [editingHandledBy, setEditingHandledBy] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   const openDetail = (complaint: Complaint) => {
     setSelectedComplaintDetail(complaint);
@@ -58,23 +59,28 @@ export const ComplaintManager: React.FC = () => {
     setSelectedComplaintDetail(null);
   };
 
-  const handleSaveDetail = () => {
+  const handleSaveDetail = async () => {
     if (!selectedComplaintDetail) return;
-    const staff = profiles.find((p) => p.id === editingHandledBy);
-    updateComplaint(selectedComplaintDetail.id, {
-      status: editingStatus,
-      adminNotes: editingNotes.trim() || undefined,
-      handledBy: editingHandledBy,
-      handledByName: staff ? staff.fullName : undefined,
-    });
-    // Update local modal state
-    setSelectedComplaintDetail({
-      ...selectedComplaintDetail,
-      status: editingStatus,
-      adminNotes: editingNotes.trim() || undefined,
-      handledBy: editingHandledBy,
-      handledByName: staff ? staff.fullName : undefined,
-    });
+    setIsSaving(true);
+    try {
+      const staff = profiles.find((p) => p.id === editingHandledBy);
+      await updateComplaint(selectedComplaintDetail.id, {
+        status: editingStatus,
+        adminNotes: editingNotes.trim() || undefined,
+        handledBy: editingHandledBy,
+        handledByName: staff ? staff.fullName : undefined,
+      });
+      // Update local modal state
+      setSelectedComplaintDetail({
+        ...selectedComplaintDetail,
+        status: editingStatus,
+        adminNotes: editingNotes.trim() || undefined,
+        handledBy: editingHandledBy,
+        handledByName: staff ? staff.fullName : undefined,
+      });
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   // Filter complaints
@@ -570,10 +576,17 @@ export const ComplaintManager: React.FC = () => {
               <button
                 type="button"
                 id="btn-save-complaint-followup"
+                disabled={isSaving}
                 onClick={handleSaveDetail}
-                className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-xs"
+                className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold transition shadow-xs flex items-center gap-2"
               >
-                Simpan Perubahan
+                {isSaving && (
+                  <svg className="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                  </svg>
+                )}
+                <span>{isSaving ? 'Menyimpan ke Cloud...' : 'Simpan Perubahan'}</span>
               </button>
             </div>
           </div>

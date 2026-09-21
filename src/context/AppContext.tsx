@@ -36,8 +36,18 @@ import {
   dbUpdateComplaint,
   dbInsertSuggestion,
   dbFetchSuggestions,
+  dbUpdateSuggestion,
   dbInsertRating,
   dbFetchRatings,
+  dbFetchServicePoints,
+  dbSaveServicePoint,
+  dbDeleteServicePoint,
+  dbFetchQRCodes,
+  dbSaveQRCode,
+  dbDeleteQRCode,
+  dbRecordQRScan,
+  dbFetchSettings,
+  dbSaveSettings,
   checkSupabaseTableStatus,
 } from '../lib/supabase';
 
@@ -106,14 +116,14 @@ interface AppContextType {
     reporterContact?: string;
     isAnonymous: boolean;
     urgency?: 'normal' | 'tinggi' | 'kritis';
-  }) => string;
+  }) => Promise<string>;
 
   submitSuggestion: (data: {
     message: string;
     reporterName?: string;
     reporterContact?: string;
     isAnonymous: boolean;
-  }) => string;
+  }) => Promise<string>;
 
   submitRating: (data: {
     items: RatingItem[];
@@ -121,7 +131,7 @@ interface AppContextType {
     reporterName?: string;
     reporterContact?: string;
     isAnonymous: boolean;
-  }) => string;
+  }) => Promise<string>;
 
   updateComplaint: (
     id: string,
@@ -132,7 +142,7 @@ interface AppContextType {
       handledByName?: string;
       resolvedAt?: string;
     }
-  ) => void;
+  ) => Promise<void>;
 
   updateSuggestion: (
     id: string,
@@ -140,7 +150,7 @@ interface AppContextType {
       status?: SuggestionStatus;
       adminNotes?: string;
     }
-  ) => void;
+  ) => Promise<void>;
 
   addServicePoint: (point: Omit<ServicePoint, 'id' | 'createdAt'>) => void;
   updateServicePoint: (id: string, updates: Partial<ServicePoint>) => void;
@@ -246,25 +256,68 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return;
       }
 
-      const [cloudComplaints, cloudSuggestions, cloudRatings] = await Promise.all([
+      const [
+        cloudComplaints,
+        cloudSuggestions,
+        cloudRatings,
+        cloudServicePoints,
+        cloudQRCodes,
+        cloudSettings,
+      ] = await Promise.all([
         dbFetchComplaints(),
         dbFetchSuggestions(),
         dbFetchRatings(),
+        dbFetchServicePoints(),
+        dbFetchQRCodes(),
+        dbFetchSettings(),
       ]);
 
       if (cloudComplaints && cloudComplaints.length > 0) {
         setComplaints((prevLocal) => {
-          const cloudIds = new Set(cloudComplaints.map((c) => c.id));
-          const localOnly = prevLocal.filter((c) => !cloudIds.has(c.id));
-          return [...localOnly, ...cloudComplaints];
+          const cloudMap = new Map(cloudComplaints.map((c) => [c.id, c]));
+          const merged = prevLocal.map((local) => {
+            const cloud = cloudMap.get(local.id);
+            if (!cloud) return local;
+            // Jika status lokal baru saja diperbarui di admin ('diproses' / 'selesai')
+            // dan cloud masih 'baru', pertahankan update lokal sampai sinkronisasi berikutnya
+            if (local.status !== 'baru' && cloud.status === 'baru') {
+              return {
+                ...cloud,
+                status: local.status,
+                adminNotes: local.adminNotes ?? cloud.adminNotes,
+                handledBy: local.handledBy ?? cloud.handledBy,
+                handledByName: local.handledByName ?? cloud.handledByName,
+                resolvedAt: local.resolvedAt ?? cloud.resolvedAt,
+              };
+            }
+            return cloud;
+          });
+
+          // Tambahkan komplain baru dari cloud yang belum ada di browser ini
+          const localIds = new Set(prevLocal.map((c) => c.id));
+          const newFromCloud = cloudComplaints.filter((c) => !localIds.has(c.id));
+          return [...newFromCloud, ...merged];
         });
       }
 
       if (cloudSuggestions && cloudSuggestions.length > 0) {
         setSuggestions((prevLocal) => {
-          const cloudIds = new Set(cloudSuggestions.map((s) => s.id));
-          const localOnly = prevLocal.filter((s) => !cloudIds.has(s.id));
-          return [...localOnly, ...cloudSuggestions];
+          const cloudMap = new Map(cloudSuggestions.map((s) => [s.id, s]));
+          const merged = prevLocal.map((local) => {
+            const cloud = cloudMap.get(local.id);
+            if (!cloud) return local;
+            if (local.status !== 'baru' && cloud.status === 'baru') {
+              return {
+                ...cloud,
+                status: local.status,
+                adminNotes: local.adminNotes ?? cloud.adminNotes,
+              };
+            }
+            return cloud;
+          });
+          const localIds = new Set(prevLocal.map((s) => s.id));
+          const newFromCloud = cloudSuggestions.filter((s) => !localIds.has(s.id));
+          return [...newFromCloud, ...merged];
         });
       }
 
@@ -274,6 +327,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const localOnly = prevLocal.filter((r) => !cloudIds.has(r.id));
           return [...localOnly, ...cloudRatings];
         });
+      }
+
+      if (cloudServicePoints && cloudServicePoints.length > 0) {
+        setServicePoints(cloudServicePoints);
+      }
+
+      if (cloudQRCodes && cloudQRCodes.length > 0) {
+        setQrCodes(cloudQRCodes);
+      }
+
+      if (cloudSettings) {
+        setSettings((prev) => ({ ...prev, ...cloudSettings }));
       }
     } catch (e) {
       console.warn('Sync from cloud failed', e);
@@ -461,9 +526,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setQrCodes((prev) =>
       prev.map((q) => (q.id === qrId ? { ...q, scanCount: q.scanCount + 1 } : q))
     );
+    if (isSupabaseConfigured()) {
+      dbRecordQRScan(qrId);
+    }
   };
 
-  const submitComplaint = (data: {
+  const submitComplaint = async (data: {
     servicePointId: string;
     description: string;
     photoUrl?: string;
@@ -471,7 +539,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     reporterContact?: string;
     isAnonymous: boolean;
     urgency?: 'normal' | 'tinggi' | 'kritis';
-  }) => {
+  }): Promise<string> => {
     const ticketNumber = generateTicket('KMP');
     const point = servicePoints.find((sp) => sp.id === data.servicePointId);
     const pointName = point ? point.name : 'Layanan Umum';
@@ -494,8 +562,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     setComplaints((prev) => [newComplaint, ...prev]);
-    // Save to Supabase Cloud if configured
-    dbInsertComplaint(newComplaint);
+
+    // Save and await Supabase Cloud if configured
+    let isCloudSaved = true;
+    if (isSupabaseConfigured()) {
+      isCloudSaved = await dbInsertComplaint(newComplaint);
+    }
 
     if (activeLocation) {
       recordScan(activeLocation.id);
@@ -508,21 +580,29 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
     setPublicPage('terima-kasih');
 
-    addToast({
-      type: 'success',
-      title: 'Komplain Terkirim',
-      message: `Nomor tiket Anda: ${ticketNumber}. Tim kami siap menindaklanjuti.`,
-    });
+    if (isSupabaseConfigured() && !isCloudSaved) {
+      addToast({
+        type: 'warning',
+        title: 'Komplain Tersimpan di Perangkat',
+        message: `Nomor tiket: ${ticketNumber}. Tersimpan lokal namun gagal sinkron ke cloud.`,
+      });
+    } else {
+      addToast({
+        type: 'success',
+        title: 'Komplain Berhasil Terkirim',
+        message: `Nomor tiket Anda: ${ticketNumber}. Tim kami siap menindaklanjuti.`,
+      });
+    }
 
     return ticketNumber;
   };
 
-  const submitSuggestion = (data: {
+  const submitSuggestion = async (data: {
     message: string;
     reporterName?: string;
     reporterContact?: string;
     isAnonymous: boolean;
-  }) => {
+  }): Promise<string> => {
     const ticketNumber = generateTicket('MSK');
     const newSuggestion: Suggestion = {
       id: 'sug-' + Date.now(),
@@ -538,8 +618,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     setSuggestions((prev) => [newSuggestion, ...prev]);
-    // Save to Supabase Cloud if configured
-    dbInsertSuggestion(newSuggestion);
+
+    let isCloudSaved = true;
+    if (isSupabaseConfigured()) {
+      isCloudSaved = await dbInsertSuggestion(newSuggestion);
+    }
 
     if (activeLocation) {
       recordScan(activeLocation.id);
@@ -552,22 +635,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
     setPublicPage('terima-kasih');
 
-    addToast({
-      type: 'success',
-      title: 'Masukan Diterima',
-      message: 'Terima kasih atas saran dan ide perbaikan Anda.',
-    });
+    if (isSupabaseConfigured() && !isCloudSaved) {
+      addToast({
+        type: 'warning',
+        title: 'Masukan Tersimpan di Perangkat',
+        message: 'Masukan Anda tersimpan di perangkat lokal.',
+      });
+    } else {
+      addToast({
+        type: 'success',
+        title: 'Masukan Diterima',
+        message: 'Terima kasih atas saran dan ide perbaikan Anda.',
+      });
+    }
 
     return ticketNumber;
   };
 
-  const submitRating = (data: {
+  const submitRating = async (data: {
     items: RatingItem[];
     overallComment?: string;
     reporterName?: string;
     reporterContact?: string;
     isAnonymous: boolean;
-  }) => {
+  }): Promise<string> => {
     const ticketNumber = generateTicket('RTG');
     const totalScore = data.items.reduce((acc, item) => acc + item.score, 0);
     const averageScore = Number((totalScore / (data.items.length || 1)).toFixed(2));
@@ -588,8 +679,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     setRatings((prev) => [newRating, ...prev]);
-    // Save to Supabase Cloud if configured
-    dbInsertRating(newRating);
+    if (isSupabaseConfigured()) {
+      await dbInsertRating(newRating);
+    }
 
     if (activeLocation) {
       recordScan(activeLocation.id);
@@ -611,7 +703,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return ticketNumber;
   };
 
-  const updateComplaint = (
+  const updateComplaint = async (
     id: string,
     updates: {
       status?: ComplaintStatus;
@@ -620,46 +712,81 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       handledByName?: string;
       resolvedAt?: string;
     }
-  ) => {
+  ): Promise<void> => {
+    let resolvedTimestamp = updates.resolvedAt;
+    let fullTarget: Complaint | undefined;
+
     setComplaints((prev) =>
       prev.map((c) => {
         if (c.id === id) {
           const isResolved = updates.status === 'selesai' && !c.resolvedAt;
-          return {
+          resolvedTimestamp = isResolved ? new Date().toISOString() : updates.resolvedAt || c.resolvedAt;
+          fullTarget = {
             ...c,
             ...updates,
-            resolvedAt: isResolved ? new Date().toISOString() : updates.resolvedAt || c.resolvedAt,
+            resolvedAt: resolvedTimestamp,
           };
+          return fullTarget;
         }
         return c;
       })
     );
 
-    // Sync update to Supabase Cloud if configured
-    dbUpdateComplaint(id, updates);
+    // Sync update to Supabase Cloud if configured, passing resolvedAt and fullTarget for upsert fallback
+    const syncSuccess = await dbUpdateComplaint(
+      id,
+      { ...updates, resolvedAt: resolvedTimestamp },
+      fullTarget
+    );
 
-    addToast({
-      type: 'info',
-      title: 'Status Diperbarui',
-      message: 'Tindak lanjut komplain berhasil disimpan.',
-    });
+    if (isSupabaseConfigured() && !syncSuccess) {
+      addToast({
+        type: 'warning',
+        title: 'Perubahan Disimpan Lokal',
+        message: 'Tindak lanjut disimpan di peramban, namun belum tersinkron ke cloud.',
+      });
+    } else {
+      addToast({
+        type: 'info',
+        title: 'Status Diperbarui',
+        message: 'Tindak lanjut komplain berhasil disimpan permanen ke cloud.',
+      });
+    }
   };
 
-  const updateSuggestion = (
+  const updateSuggestion = async (
     id: string,
     updates: {
       status?: SuggestionStatus;
       adminNotes?: string;
     }
-  ) => {
+  ): Promise<void> => {
+    let fullTarget: Suggestion | undefined;
     setSuggestions((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, ...updates } : s))
+      prev.map((s) => {
+        if (s.id === id) {
+          fullTarget = { ...s, ...updates };
+          return fullTarget;
+        }
+        return s;
+      })
     );
-    addToast({
-      type: 'info',
-      title: 'Masukan Diperbarui',
-      message: 'Status tindak lanjut masukan telah diperbarui.',
-    });
+    // Sync update to Supabase Cloud if configured
+    const syncSuccess = await dbUpdateSuggestion(id, updates, fullTarget);
+
+    if (isSupabaseConfigured() && !syncSuccess) {
+      addToast({
+        type: 'warning',
+        title: 'Masukan Disimpan Lokal',
+        message: 'Status disimpan di peramban, namun belum tersinkron ke cloud.',
+      });
+    } else {
+      addToast({
+        type: 'info',
+        title: 'Masukan Diperbarui',
+        message: 'Status tindak lanjut masukan telah disimpan permanen ke cloud.',
+      });
+    }
   };
 
   const addServicePoint = (point: Omit<ServicePoint, 'id' | 'createdAt'>) => {
@@ -669,6 +796,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       createdAt: new Date().toISOString(),
     };
     setServicePoints((prev) => [...prev, newPoint]);
+    if (isSupabaseConfigured()) {
+      dbSaveServicePoint(newPoint);
+    }
     addToast({
       type: 'success',
       title: 'Poin Layanan Ditambahkan',
@@ -678,7 +808,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateServicePoint = (id: string, updates: Partial<ServicePoint>) => {
     setServicePoints((prev) =>
-      prev.map((sp) => (sp.id === id ? { ...sp, ...updates } : sp))
+      prev.map((sp) => {
+        if (sp.id === id) {
+          const updated = { ...sp, ...updates };
+          if (isSupabaseConfigured()) {
+            dbSaveServicePoint(updated);
+          }
+          return updated;
+        }
+        return sp;
+      })
     );
     addToast({
       type: 'info',
@@ -689,6 +828,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteServicePoint = (id: string) => {
     setServicePoints((prev) => prev.filter((sp) => sp.id !== id));
+    if (isSupabaseConfigured()) {
+      dbDeleteServicePoint(id);
+    }
     addToast({
       type: 'warning',
       title: 'Poin Layanan Dihapus',
@@ -704,6 +846,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       createdAt: new Date().toISOString(),
     };
     setQrCodes((prev) => [...prev, newQR]);
+    if (isSupabaseConfigured()) {
+      dbSaveQRCode(newQR);
+    }
     addToast({
       type: 'success',
       title: 'QR Code Baru Dibuat',
@@ -713,7 +858,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateQRCode = (id: string, updates: Partial<QRCodeLocation>) => {
     setQrCodes((prev) =>
-      prev.map((q) => (q.id === id ? { ...q, ...updates } : q))
+      prev.map((q) => {
+        if (q.id === id) {
+          const updated = { ...q, ...updates };
+          if (isSupabaseConfigured()) {
+            dbSaveQRCode(updated);
+          }
+          return updated;
+        }
+        return q;
+      })
     );
     addToast({
       type: 'info',
@@ -724,6 +878,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteQRCode = (id: string) => {
     setQrCodes((prev) => prev.filter((q) => q.id !== id));
+    if (isSupabaseConfigured()) {
+      dbDeleteQRCode(id);
+    }
     addToast({
       type: 'warning',
       title: 'QR Code Dihapus',
@@ -732,7 +889,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateSettings = (newSettings: Partial<GeneralSettings>) => {
-    setSettings((prev) => ({ ...prev, ...newSettings }));
+    setSettings((prev) => {
+      const updated = { ...prev, ...newSettings };
+      if (isSupabaseConfigured()) {
+        dbSaveSettings(updated);
+      }
+      return updated;
+    });
     addToast({
       type: 'success',
       title: 'Pengaturan Disimpan',

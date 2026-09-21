@@ -1,5 +1,12 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { Complaint, Suggestion, SatisfactionRating } from '../types';
+import {
+  Complaint,
+  Suggestion,
+  SatisfactionRating,
+  ServicePoint,
+  QRCodeLocation,
+  GeneralSettings,
+} from '../types';
 
 // Environment variables for Supabase (supports both VITE_ and NEXT_PUBLIC_ prefixes)
 const supabaseUrl =
@@ -233,6 +240,17 @@ export const dbInsertComplaint = async (complaint: Complaint): Promise<boolean> 
     const { error } = await supabase.from('complaints').insert([row]);
     if (error) {
       console.warn('Supabase insert complaint warning:', error.message);
+      // Auto-fallback: Jika error karena ukuran payload foto base64 terlalu besar,
+      // coba simpan ulang tanpa foto agar komplain & nomor tiket pasien tetap tersimpan permanen!
+      if (row.photo_url) {
+        console.warn('Retrying insert complaint without large photo_url payload...');
+        const rowWithoutPhoto = { ...row, photo_url: null };
+        const retryResult = await supabase.from('complaints').insert([rowWithoutPhoto]);
+        if (!retryResult.error) {
+          console.info('Complaint saved successfully without photo payload fallback.');
+          return true;
+        }
+      }
       return false;
     }
     return true;
@@ -326,10 +344,13 @@ export const dbFetchComplaints = async (): Promise<Complaint[] | null> => {
 
 /**
  * Update complaint status / admin notes in Supabase
+ * Includes upsert fallback: jika baris belum ada di Supabase (misal komplain bawaan demo
+ * yang baru pertama kali ditindaklanjuti), sistem otomatis meng-upsert komplain lengkap ke Supabase!
  */
 export const dbUpdateComplaint = async (
   id: string,
-  updates: Partial<Complaint>
+  updates: Partial<Complaint>,
+  fullComplaint?: Complaint
 ): Promise<boolean> => {
   const supabase = getSupabase();
   if (!supabase) return false;
@@ -342,11 +363,47 @@ export const dbUpdateComplaint = async (
     if (updates.handledByName !== undefined) rowUpdates.handled_by_name = updates.handledByName;
     if (updates.resolvedAt !== undefined) rowUpdates.resolved_at = updates.resolvedAt;
 
-    const { error } = await supabase.from('complaints').update(rowUpdates).eq('id', id);
+    const { data, error } = await supabase
+      .from('complaints')
+      .update(rowUpdates)
+      .eq('id', id)
+      .select('id');
+
     if (error) {
       console.warn('Supabase update complaint error:', error.message);
       return false;
     }
+
+    // Jika baris belum ada di Supabase (misal komplain demo awal cmp-1 s/d cmp-5),
+    // simpan seluruh data ke Supabase dengan status baru!
+    if ((!data || data.length === 0) && fullComplaint) {
+      const fullRow = {
+        id: fullComplaint.id,
+        ticket_number: fullComplaint.ticketNumber,
+        service_point_id: fullComplaint.servicePointId,
+        service_point_name: fullComplaint.servicePointName,
+        description: fullComplaint.description,
+        photo_url: fullComplaint.photoUrl || null,
+        reporter_name: fullComplaint.reporterName || 'Anonim',
+        reporter_contact: fullComplaint.reporterContact || null,
+        is_anonymous: fullComplaint.isAnonymous,
+        location_id: fullComplaint.locationId || null,
+        location_label: fullComplaint.locationLabel || null,
+        status: updates.status || fullComplaint.status || 'baru',
+        urgency: fullComplaint.urgency || 'normal',
+        admin_notes: updates.adminNotes ?? fullComplaint.adminNotes ?? null,
+        handled_by: updates.handledBy ?? fullComplaint.handledBy ?? null,
+        handled_by_name: updates.handledByName ?? fullComplaint.handledByName ?? null,
+        created_at: fullComplaint.createdAt || new Date().toISOString(),
+        resolved_at: updates.resolvedAt ?? fullComplaint.resolvedAt ?? null,
+      };
+      const upsertRes = await supabase.from('complaints').upsert([fullRow]);
+      if (upsertRes.error) {
+        console.warn('Supabase upsert complaint fallback error:', upsertRes.error.message);
+        return false;
+      }
+    }
+
     return true;
   } catch (e) {
     console.error('Failed to update complaint in Supabase', e);
@@ -423,6 +480,61 @@ export const dbFetchSuggestions = async (): Promise<Suggestion[] | null> => {
 };
 
 /**
+ * Update suggestion status / admin notes in Supabase
+ */
+export const dbUpdateSuggestion = async (
+  id: string,
+  updates: Partial<Suggestion>,
+  fullSuggestion?: Suggestion
+): Promise<boolean> => {
+  const supabase = getSupabase();
+  if (!supabase) return false;
+
+  try {
+    const rowUpdates: any = {};
+    if (updates.status !== undefined) rowUpdates.status = updates.status;
+    if (updates.adminNotes !== undefined) rowUpdates.admin_notes = updates.adminNotes;
+
+    const { data, error } = await supabase
+      .from('suggestions')
+      .update(rowUpdates)
+      .eq('id', id)
+      .select('id');
+
+    if (error) {
+      console.warn('Supabase update suggestion error:', error.message);
+      return false;
+    }
+
+    if ((!data || data.length === 0) && fullSuggestion) {
+      const fullRow = {
+        id: fullSuggestion.id,
+        ticket_number: fullSuggestion.ticketNumber,
+        message: fullSuggestion.message,
+        reporter_name: fullSuggestion.reporterName || 'Anonim',
+        reporter_contact: fullSuggestion.reporterContact || null,
+        is_anonymous: fullSuggestion.isAnonymous,
+        location_id: fullSuggestion.locationId || null,
+        location_label: fullSuggestion.locationLabel || null,
+        status: updates.status || fullSuggestion.status || 'baru',
+        admin_notes: updates.adminNotes ?? fullSuggestion.adminNotes ?? null,
+        created_at: fullSuggestion.createdAt || new Date().toISOString(),
+      };
+      const upsertRes = await supabase.from('suggestions').upsert([fullRow]);
+      if (upsertRes.error) {
+        console.warn('Supabase upsert suggestion error:', upsertRes.error.message);
+        return false;
+      }
+    }
+
+    return true;
+  } catch (e) {
+    console.error('Failed to update suggestion in Supabase', e);
+    return false;
+  }
+};
+
+/**
  * Insert a new satisfaction rating into Supabase
  */
 export const dbInsertRating = async (rating: SatisfactionRating): Promise<boolean> => {
@@ -485,3 +597,170 @@ export const dbFetchRatings = async (): Promise<SatisfactionRating[] | null> => 
     return null;
   }
 };
+
+/**
+ * Service Points Cloud Sync
+ */
+export const dbFetchServicePoints = async (): Promise<ServicePoint[] | null> => {
+  const supabase = getSupabase();
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase
+      .from('service_points')
+      .select('*')
+      .order('order_index', { ascending: true });
+    if (error || !data) return null;
+    return data.map((row: any): ServicePoint => ({
+      id: row.id,
+      name: row.name,
+      category: row.category,
+      description: row.description || undefined,
+      isActive: row.is_active,
+      orderIndex: row.order_index,
+      createdAt: row.created_at,
+    }));
+  } catch {
+    return null;
+  }
+};
+
+export const dbSaveServicePoint = async (point: ServicePoint): Promise<boolean> => {
+  const supabase = getSupabase();
+  if (!supabase) return false;
+  try {
+    const row = {
+      id: point.id,
+      name: point.name,
+      category: point.category,
+      description: point.description || null,
+      is_active: point.isActive,
+      order_index: point.orderIndex,
+      created_at: point.createdAt,
+    };
+    const { error } = await supabase.from('service_points').upsert([row]);
+    return !error;
+  } catch {
+    return false;
+  }
+};
+
+export const dbDeleteServicePoint = async (id: string): Promise<boolean> => {
+  const supabase = getSupabase();
+  if (!supabase) return false;
+  try {
+    const { error } = await supabase.from('service_points').delete().eq('id', id);
+    return !error;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * QR Codes Cloud Sync
+ */
+export const dbFetchQRCodes = async (): Promise<QRCodeLocation[] | null> => {
+  const supabase = getSupabase();
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase
+      .from('qr_codes')
+      .select('*')
+      .order('created_at', { ascending: true });
+    if (error || !data) return null;
+    return data.map((row: any): QRCodeLocation => ({
+      id: row.id,
+      label: row.label,
+      locationNote: row.location_note || undefined,
+      code: row.code,
+      targetUrl: row.target_url,
+      scanCount: row.scan_count || 0,
+      isActive: row.is_active,
+      createdAt: row.created_at,
+    }));
+  } catch {
+    return null;
+  }
+};
+
+export const dbSaveQRCode = async (qr: QRCodeLocation): Promise<boolean> => {
+  const supabase = getSupabase();
+  if (!supabase) return false;
+  try {
+    const row = {
+      id: qr.id,
+      label: qr.label,
+      location_note: qr.locationNote || null,
+      code: qr.code,
+      target_url: qr.targetUrl,
+      scan_count: qr.scanCount,
+      is_active: qr.isActive,
+      created_at: qr.createdAt,
+    };
+    const { error } = await supabase.from('qr_codes').upsert([row]);
+    return !error;
+  } catch {
+    return false;
+  }
+};
+
+export const dbDeleteQRCode = async (id: string): Promise<boolean> => {
+  const supabase = getSupabase();
+  if (!supabase) return false;
+  try {
+    const { error } = await supabase.from('qr_codes').delete().eq('id', id);
+    return !error;
+  } catch {
+    return false;
+  }
+};
+
+export const dbRecordQRScan = async (qrId: string): Promise<boolean> => {
+  const supabase = getSupabase();
+  if (!supabase) return false;
+  try {
+    const { data } = await supabase.from('qr_codes').select('scan_count').eq('id', qrId).single();
+    if (data) {
+      await supabase.from('qr_codes').update({ scan_count: (data.scan_count || 0) + 1 }).eq('id', qrId);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Settings Cloud Sync
+ */
+export const dbFetchSettings = async (): Promise<GeneralSettings | null> => {
+  const supabase = getSupabase();
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase
+      .from('app_settings')
+      .select('data')
+      .eq('id', 'general_settings')
+      .single();
+    if (error || !data) return null;
+    return data.data as GeneralSettings;
+  } catch {
+    return null;
+  }
+};
+
+export const dbSaveSettings = async (settings: GeneralSettings): Promise<boolean> => {
+  const supabase = getSupabase();
+  if (!supabase) return false;
+  try {
+    const { error } = await supabase.from('app_settings').upsert([
+      {
+        id: 'general_settings',
+        data: settings,
+        updated_at: new Date().toISOString(),
+      },
+    ]);
+    return !error;
+  } catch {
+    return false;
+  }
+};
+

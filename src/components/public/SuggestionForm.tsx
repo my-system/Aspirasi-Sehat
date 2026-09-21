@@ -21,7 +21,7 @@ export const SuggestionForm: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
@@ -32,7 +32,7 @@ export const SuggestionForm: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      submitSuggestion({
+      await submitSuggestion({
         message: message.trim(),
         reporterName: isAnonymous ? undefined : reporterName.trim(),
         reporterContact: isAnonymous ? undefined : reporterContact.trim(),
@@ -40,6 +40,7 @@ export const SuggestionForm: React.FC = () => {
       });
     } catch (err) {
       setErrorMsg('Terjadi kesalahan saat mengirim saran.');
+    } finally {
       setIsSubmitting(false);
     }
   };

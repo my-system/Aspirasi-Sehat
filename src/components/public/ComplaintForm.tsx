@@ -93,7 +93,7 @@ export const ComplaintForm: React.FC = () => {
     if (file) processFile(file);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
@@ -119,7 +119,7 @@ export const ComplaintForm: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      submitComplaint({
+      await submitComplaint({
         servicePointId,
         description: description.trim(),
         photoUrl,
@@ -130,6 +130,7 @@ export const ComplaintForm: React.FC = () => {
       });
     } catch (err) {
       setErrorMsg('Terjadi kesalahan saat mengirim komplain. Coba lagi.');
+    } finally {
       setIsSubmitting(false);
     }
   };
