@@ -19,8 +19,16 @@ import {
   ShieldAlert,
   RefreshCw,
   Database,
+  MessageCircle,
+  Download,
+  ZoomIn,
 } from 'lucide-react';
 import { Complaint, ComplaintStatus } from '../../types';
+import {
+  computeComplaintSLA,
+  createWhatsAppFollowUpUrl,
+  formatIndonesianWhatsAppNumber,
+} from '../../lib/interactionUtils';
 
 export const ComplaintManager: React.FC = () => {
   const {
@@ -47,6 +55,7 @@ export const ComplaintManager: React.FC = () => {
   const [editingNotes, setEditingNotes] = useState('');
   const [editingHandledBy, setEditingHandledBy] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null);
 
   const openDetail = (complaint: Complaint) => {
     setSelectedComplaintDetail(complaint);
@@ -379,7 +388,21 @@ export const ComplaintManager: React.FC = () => {
                     </td>
 
                     <td className="py-3.5 px-4 whitespace-nowrap">
-                      {getStatusBadge(c.status)}
+                      <div className="flex flex-col gap-1">
+                        {getStatusBadge(c.status)}
+                        {c.status !== 'selesai' && c.status !== 'ditolak' && (() => {
+                          const sla = computeComplaintSLA(c.createdAt, c.status);
+                          return (
+                            <span
+                              className={`text-[10px] px-1.5 py-0.5 rounded border inline-flex items-center gap-1 w-fit ${sla.badgeClass}`}
+                              title={`Waktu sejak dilaporkan: ${sla.ageHours} jam`}
+                            >
+                              <Clock className="w-2.5 h-2.5 shrink-0" />
+                              <span>{sla.label}</span>
+                            </span>
+                          );
+                        })()}
+                      </div>
                     </td>
 
                     <td className="py-3.5 px-4 text-right whitespace-nowrap">
@@ -452,15 +475,32 @@ export const ComplaintManager: React.FC = () => {
               {/* Photo Evidence if attached */}
               {selectedComplaintDetail.photoUrl && (
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
-                    Lampiran Foto Bukti
-                  </label>
-                  <div className="rounded-xl border border-slate-200 overflow-hidden inline-block">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                      Lampiran Foto Bukti
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setLightboxPhoto(selectedComplaintDetail.photoUrl || null)}
+                      className="text-[11px] text-indigo-600 hover:text-indigo-800 font-bold inline-flex items-center gap-1 transition"
+                    >
+                      <ZoomIn className="w-3.5 h-3.5" />
+                      <span>Perbesar / Unduh Foto</span>
+                    </button>
+                  </div>
+                  <div
+                    onClick={() => setLightboxPhoto(selectedComplaintDetail.photoUrl || null)}
+                    className="rounded-xl border border-slate-200 overflow-hidden inline-block cursor-pointer hover:opacity-90 transition relative group shadow-2xs"
+                  >
                     <img
                       src={selectedComplaintDetail.photoUrl}
                       alt="Foto Bukti"
                       className="max-h-60 object-contain rounded-xl"
                     />
+                    <div className="absolute inset-0 bg-slate-900/35 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-xs font-bold gap-1.5">
+                      <ZoomIn className="w-4 h-4" />
+                      <span>Klik untuk Memperbesar</span>
+                    </div>
                   </div>
                 </div>
               )}
@@ -485,22 +525,22 @@ export const ComplaintManager: React.FC = () => {
                     Kontak WhatsApp / HP
                   </span>
                   {selectedComplaintDetail.reporterContact ? (
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <span className="text-slate-900 font-bold">
+                    <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                      <span className="text-slate-900 font-bold font-mono">
                         {selectedComplaintDetail.reporterContact}
                       </span>
                       <a
-                        href={`https://wa.me/${selectedComplaintDetail.reporterContact.replace(/[^0-9]/g, '')}?text=Halo%20kami%20dari%20Klinik%20mengenai%20tiket%20${selectedComplaintDetail.ticketNumber}`}
+                        href={`https://wa.me/${formatIndonesianWhatsAppNumber(selectedComplaintDetail.reporterContact)}?text=Halo%20kami%20dari%20Rumah%20Sehat%20BAZNAS%20Palu%20mengenai%20tiket%20${selectedComplaintDetail.ticketNumber}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[11px] text-emerald-600 font-bold hover:underline"
+                        className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold hover:bg-emerald-100 transition"
                       >
                         <Phone className="w-3 h-3" />
-                        <span>Hubungi WA</span>
+                        <span>Chat WA</span>
                       </a>
                     </div>
                   ) : (
-                    <span className="text-slate-400 italic">Tidak dicantumkan</span>
+                    <span className="text-slate-400 italic">Tidak dicantumkan (Anonim)</span>
                   )}
                 </div>
               </div>
@@ -565,29 +605,101 @@ export const ComplaintManager: React.FC = () => {
             </div>
 
             {/* Modal Actions */}
-            <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-3">
-              <button
-                type="button"
-                onClick={closeDetail}
-                className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                id="btn-save-complaint-followup"
-                disabled={isSaving}
-                onClick={handleSaveDetail}
-                className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold transition shadow-xs flex items-center gap-2"
-              >
-                {isSaving && (
-                  <svg className="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                  </svg>
+            <div className="p-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                {selectedComplaintDetail.reporterContact ? (
+                  <a
+                    href={createWhatsAppFollowUpUrl(selectedComplaintDetail.reporterContact, {
+                      ticketNumber: selectedComplaintDetail.ticketNumber,
+                      reporterName: selectedComplaintDetail.reporterName,
+                      servicePointName: selectedComplaintDetail.servicePointName,
+                      status: editingStatus,
+                      adminNotes: editingNotes.trim() || selectedComplaintDetail.adminNotes,
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
+                    title="Kirim template pesan resmi terkait komplain ini ke WhatsApp pasien"
+                  >
+                    <MessageCircle className="w-4 h-4 shrink-0" />
+                    <span>Kabari Pasien via WA</span>
+                  </a>
+                ) : (
+                  <span className="text-[11px] text-slate-400 italic">
+                    (Pelapor tidak mencantumkan no. WhatsApp)
+                  </span>
                 )}
-                <span>{isSaving ? 'Menyimpan ke Cloud...' : 'Simpan Perubahan'}</span>
-              </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={closeDetail}
+                  className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  id="btn-save-complaint-followup"
+                  disabled={isSaving}
+                  onClick={handleSaveDetail}
+                  className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold transition shadow-xs flex items-center gap-2"
+                >
+                  {isSaving && (
+                    <svg className="animate-spin h-3.5 w-3.5 text-white" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                    </svg>
+                  )}
+                  <span>{isSaving ? 'Menyimpan ke Cloud...' : 'Simpan Perubahan'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Fullscreen Lightbox Modal for Photo Evidence */}
+      {lightboxPhoto && (
+        <div
+          id="photo-lightbox-modal"
+          className="fixed inset-0 z-70 bg-black/85 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200"
+          onClick={() => setLightboxPhoto(null)}
+        >
+          <div
+            className="relative max-w-4xl max-h-[90vh] bg-slate-900 rounded-2xl overflow-hidden shadow-2xl flex flex-col items-center border border-slate-800"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-full flex items-center justify-between p-3.5 bg-slate-900/95 border-b border-slate-800 text-white text-xs">
+              <span className="font-semibold text-slate-200">
+                Foto Bukti Komplain - Tiket {selectedComplaintDetail?.ticketNumber}
+              </span>
+              <div className="flex items-center gap-2">
+                <a
+                  href={lightboxPhoto}
+                  download={`Foto_Bukti_${selectedComplaintDetail?.ticketNumber || 'Komplain'}.jpg`}
+                  className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Unduh Foto</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setLightboxPhoto(null)}
+                  className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition"
+                  title="Tutup Preview"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div className="p-3 overflow-auto flex items-center justify-center max-h-[80vh]">
+              <img
+                src={lightboxPhoto}
+                alt="Foto Bukti Ukuran Penuh"
+                className="max-h-[75vh] w-auto object-contain rounded-lg shadow-md"
+              />
             </div>
           </div>
         </div>

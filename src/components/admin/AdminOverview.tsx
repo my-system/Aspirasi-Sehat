@@ -66,8 +66,39 @@ export const AdminOverview: React.FC = () => {
     };
   });
 
+  const overdueComplaints = complaints.filter(
+    (c) => c.status === 'baru' && Date.now() - new Date(c.createdAt).getTime() >= 24 * 60 * 60 * 1000
+  );
+
   return (
     <div id="admin-overview-panel" className="space-y-6">
+      {/* SLA Alert Banner if any complaint is > 24 hours without response */}
+      {overdueComplaints.length > 0 && (
+        <div className="bg-rose-50 border-2 border-rose-300 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs animate-in fade-in duration-300">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-xs animate-pulse">
+              <ShieldAlert className="w-5 h-5" />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-rose-900 flex items-center gap-1.5">
+                <span>Peringatan SLA: Terdapat {overdueComplaints.length} Komplain Tertunda (&gt;24 Jam)</span>
+              </h4>
+              <p className="text-xs text-rose-700 mt-0.5">
+                Ada komplain pasien yang belum ditanggapi lebih dari 24 jam. Mohon segera periksa dan tugaskan staf untuk menindaklanjuti.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setAdminTab('komplain')}
+            className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shrink-0 inline-flex items-center justify-center gap-1.5 shadow-xs"
+          >
+            <span>Buka &amp; Tangani Sekarang</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* 4 Core Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Stat 1: Komplain Belum Ditindaklanjuti */}

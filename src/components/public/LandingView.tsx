@@ -136,6 +136,63 @@ export const LandingView: React.FC = () => {
       </div>
 
       {/* ══════════════════════════════════════════════════════════════ */}
+      {/* Alur 3 Langkah Mudah Penyampaian Aspirasi */}
+      {/* ══════════════════════════════════════════════════════════════ */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+          <div>
+            <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
+              Alur Mudah Penyampaian Aspirasi &amp; Komplain
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Cepat, transparan, dan identitas Anda dijamin aman
+            </p>
+          </div>
+          <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 w-fit">
+            ✓ Bebas Biaya &bull; Tanpa Ribet
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <div className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-xs">
+              1
+            </div>
+            <div>
+              <h4 className="text-xs font-bold text-slate-900">Scan QR Code di Meja</h4>
+              <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
+                Arahkan kamera HP ke barcode meja loket atau akses langsung website ini tanpa perlu instal aplikasi.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-xs">
+              2
+            </div>
+            <div>
+              <h4 className="text-xs font-bold text-slate-900">Sampaikan Aspirasi</h4>
+              <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
+                Tulis keluhan, kritik membangun, atau nilai kepuasan bintang. Anda bebas memilih opsi <strong>Anonim</strong>.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white font-black text-sm flex items-center justify-center shrink-0 shadow-xs">
+              3
+            </div>
+            <div>
+              <h4 className="text-xs font-bold text-slate-900">Petugas Menindaklanjuti</h4>
+              <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
+                Dapatkan nomor tiket resmi, simpan ke WhatsApp Anda, dan pantau penyelesaian keluhan secara terbuka.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ══════════════════════════════════════════════════════════════ */}
       {/* 4 Pilar Komitmen Mutu Layanan (Memperkaya Layout Widescreen) */}
       {/* ══════════════════════════════════════════════════════════════ */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
