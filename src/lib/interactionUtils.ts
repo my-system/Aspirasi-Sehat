@@ -271,3 +271,33 @@ export function computeComplaintSLA(createdAt: string, status: string): SLAInfo 
   }
 }
 
+/**
+ * Gentle notification chime for new incoming complaints / alerts in admin
+ */
+export function playNotificationChime(): void {
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'sine';
+    // Gentle 2-tone melodic chime: G5 (784Hz) -> C6 (1046.5Hz)
+    osc.frequency.setValueAtTime(783.99, ctx.currentTime);
+    osc.frequency.setValueAtTime(1046.5, ctx.currentTime + 0.12);
+
+    gain.gain.setValueAtTime(0.001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start();
+    osc.stop(ctx.currentTime + 0.48);
+  } catch {
+    // silently catch if audio blocked
+  }
+}
+

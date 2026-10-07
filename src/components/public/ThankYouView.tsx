@@ -19,6 +19,7 @@ export const ThankYouView: React.FC = () => {
     setPublicPage,
     settings,
     setIsTrackingOpen,
+    setTrackingTicket,
     addToast,
   } = useApp();
 
@@ -125,7 +126,12 @@ export const ThankYouView: React.FC = () => {
           {latestSubmission?.type === 'komplain' && (
             <button
               id="btn-track-ticket-from-thankyou"
-              onClick={() => setIsTrackingOpen(true)}
+              onClick={() => {
+                if (latestSubmission?.ticketNumber) {
+                  setTrackingTicket(latestSubmission.ticketNumber);
+                }
+                setIsTrackingOpen(true);
+              }}
               className="w-full sm:w-auto px-5 py-3 sm:py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white text-xs font-bold transition flex items-center justify-center gap-2 shadow-xs active:scale-[0.99]"
             >
               <Search className="w-4 h-4" />

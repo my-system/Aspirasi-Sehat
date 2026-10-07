@@ -47,8 +47,8 @@ export const ComplaintForm: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Anti-spam simple challenge
-  const [mathAnswer, setMathAnswer] = useState('');
+  // Anti-spam invisible honeypot
+  const [honeypot, setHoneypot] = useState('');
 
   const processFile = async (file: File) => {
     if (!file.type.startsWith('image/')) {
@@ -112,8 +112,9 @@ export const ComplaintForm: React.FC = () => {
       return;
     }
 
-    if (mathAnswer.trim() !== '7') {
-      setErrorMsg('Jawaban verifikasi keamanan salah (Berapa 3 + 4 ?).');
+    if (honeypot.trim()) {
+      // Spam bot detected via honeypot
+      setIsSubmitting(false);
       return;
     }
 
@@ -437,20 +438,21 @@ export const ComplaintForm: React.FC = () => {
             )}
           </div>
 
-          {/* 6. Anti-Spam Math Check */}
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <span className="text-xs text-slate-700 font-medium">
-              Verifikasi anti-bot: Berapa hasil dari <strong>3 + 4</strong> ?
-            </span>
+          {/* 6. Invisible Anti-Spam Honeypot */}
+          <div className="hidden" aria-hidden="true">
             <input
               type="text"
-              id="anti-spam-math-input"
-              value={mathAnswer}
-              onChange={(e) => setMathAnswer(e.target.value)}
-              placeholder="Jawaban"
-              maxLength={2}
-              className="w-full sm:w-24 text-center text-sm px-2.5 py-2 rounded-lg border border-slate-300 bg-white focus:border-rose-500 outline-hidden font-bold"
+              name="website_honeypot"
+              tabIndex={-1}
+              autoComplete="off"
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
             />
+          </div>
+
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2.5 text-slate-600 text-[11px]">
+            <Shield className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>Laporan Anda terenkripsi aman dan langsung masuk ke sistem antrean tindak lanjut Klinik Pratama RSB Palu.</span>
           </div>
 
           {/* Submit Actions */}

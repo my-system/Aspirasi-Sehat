@@ -22,12 +22,16 @@ import {
   MessageCircle,
   Download,
   ZoomIn,
+  Printer,
+  FileCheck,
+  Building2,
 } from 'lucide-react';
 import { Complaint, ComplaintStatus } from '../../types';
 import {
   computeComplaintSLA,
   createWhatsAppFollowUpUrl,
   formatIndonesianWhatsAppNumber,
+  playNotificationChime,
 } from '../../lib/interactionUtils';
 
 export const ComplaintManager: React.FC = () => {
@@ -48,6 +52,8 @@ export const ComplaintManager: React.FC = () => {
 
   const [statusFilter, setStatusFilter] = useState<string>('semua');
   const [categoryFilter, setCategoryFilter] = useState<string>('semua');
+  const [urgencyFilter, setUrgencyFilter] = useState<string>('semua');
+  const [dateRangeFilter, setDateRangeFilter] = useState<string>('semua');
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Editing state for drawer
@@ -56,6 +62,7 @@ export const ComplaintManager: React.FC = () => {
   const [editingHandledBy, setEditingHandledBy] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null);
+  const [isPrintIncidentOpen, setIsPrintIncidentOpen] = useState(false);
 
   const openDetail = (complaint: Complaint) => {
     setSelectedComplaintDetail(complaint);
@@ -96,6 +103,14 @@ export const ComplaintManager: React.FC = () => {
   const filteredComplaints = complaints.filter((c) => {
     if (statusFilter !== 'semua' && c.status !== statusFilter) return false;
     if (categoryFilter !== 'semua' && c.servicePointId !== categoryFilter) return false;
+    if (urgencyFilter !== 'semua' && (c.urgency || 'normal') !== urgencyFilter) return false;
+    if (dateRangeFilter !== 'semua') {
+      const createdTime = new Date(c.createdAt).getTime();
+      const now = Date.now();
+      if (dateRangeFilter === 'hari-ini' && now - createdTime > 24 * 60 * 60 * 1000) return false;
+      if (dateRangeFilter === '7hari' && now - createdTime > 7 * 24 * 60 * 60 * 1000) return false;
+      if (dateRangeFilter === '30hari' && now - createdTime > 30 * 24 * 60 * 60 * 1000) return false;
+    }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const matchTicket = c.ticketNumber.toLowerCase().includes(q);
@@ -302,6 +317,61 @@ export const ComplaintManager: React.FC = () => {
                 </option>
               ))}
             </select>
+          </div>
+        </div>
+
+        {/* Secondary filters: Urgensi & Waktu */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100 text-xs">
+          <div>
+            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+              Tingkat Urgensi
+            </label>
+            <select
+              id="select-urgency-filter"
+              value={urgencyFilter}
+              onChange={(e) => setUrgencyFilter(e.target.value)}
+              className="w-full text-xs p-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 outline-hidden"
+            >
+              <option value="semua">Semua Urgensi</option>
+              <option value="kritis">🔴 Kritis (Mendesak)</option>
+              <option value="tinggi">🟠 Tinggi</option>
+              <option value="normal">⚪ Normal</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
+              Rentang Waktu
+            </label>
+            <select
+              id="select-daterange-filter"
+              value={dateRangeFilter}
+              onChange={(e) => setDateRangeFilter(e.target.value)}
+              className="w-full text-xs p-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-600 outline-hidden"
+            >
+              <option value="semua">Semua Waktu</option>
+              <option value="hari-ini">Hari Ini (24 Jam)</option>
+              <option value="7hari">7 Hari Terakhir</option>
+              <option value="30hari">30 Hari Terakhir</option>
+            </select>
+          </div>
+
+          <div className="col-span-2 flex items-end justify-end">
+            {(statusFilter !== 'semua' || categoryFilter !== 'semua' || urgencyFilter !== 'semua' || dateRangeFilter !== 'semua' || searchQuery) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('semua');
+                  setCategoryFilter('semua');
+                  setUrgencyFilter('semua');
+                  setDateRangeFilter('semua');
+                  setSearchQuery('');
+                }}
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 transition"
+              >
+                Reset Semua Filter
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -606,8 +676,8 @@ export const ComplaintManager: React.FC = () => {
 
             {/* Modal Actions */}
             <div className="p-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                {selectedComplaintDetail.reporterContact ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {selectedComplaintDetail.reporterContact && (
                   <a
                     href={createWhatsAppFollowUpUrl(selectedComplaintDetail.reporterContact, {
                       ticketNumber: selectedComplaintDetail.ticketNumber,
@@ -618,17 +688,24 @@ export const ComplaintManager: React.FC = () => {
                     })}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
+                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
                     title="Kirim template pesan resmi terkait komplain ini ke WhatsApp pasien"
                   >
                     <MessageCircle className="w-4 h-4 shrink-0" />
                     <span>Kabari Pasien via WA</span>
                   </a>
-                ) : (
-                  <span className="text-[11px] text-slate-400 italic">
-                    (Pelapor tidak mencantumkan no. WhatsApp)
-                  </span>
                 )}
+
+                <button
+                  type="button"
+                  id="btn-print-incident-sheet"
+                  onClick={() => setIsPrintIncidentOpen(true)}
+                  className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs"
+                  title="Cetak Berita Acara resmi untuk arsip akreditasi RS"
+                >
+                  <Printer className="w-4 h-4 shrink-0" />
+                  <span>Cetak Berita Acara</span>
+                </button>
               </div>
 
               <div className="flex items-center gap-2">
@@ -700,6 +777,149 @@ export const ComplaintManager: React.FC = () => {
                 alt="Foto Bukti Ukuran Penuh"
                 className="max-h-[75vh] w-auto object-contain rounded-lg shadow-md"
               />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Official Printable Incident & Resolution Sheet (Berita Acara Komplain Pasien) */}
+      {isPrintIncidentOpen && selectedComplaintDetail && (
+        <div
+          id="print-incident-modal"
+          className="fixed inset-0 z-80 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-in fade-in"
+        >
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 flex flex-col">
+            {/* Non-print action header */}
+            <div className="no-print p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+              <div className="flex items-center gap-2">
+                <Printer className="w-5 h-5 text-indigo-600" />
+                <h3 className="text-sm font-bold text-slate-900">
+                  Lembar Berita Acara Penanganan Komplain
+                </h3>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>Cetak / Simpan PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPrintIncidentOpen(false)}
+                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition"
+                  title="Tutup Lembar Berita Acara"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Printable Sheet Body */}
+            <div className="p-6 sm:p-8 text-slate-900 text-xs space-y-4 print:p-0 print:m-0 print:text-black">
+              {/* Hospital Letterhead */}
+              <div className="text-center pb-4 border-b-2 border-slate-900">
+                <h2 className="text-base font-black tracking-wide uppercase text-slate-900">
+                  KLINIK PRATAMA RUMAH SEHAT BAZNAS PALU
+                </h2>
+                <p className="text-[11px] text-slate-700 mt-0.5">
+                  Jl. Veteran No. 45, Lasoani, Mantikulore, Kota Palu, Sulawesi Tengah
+                </p>
+                <p className="text-[10px] text-slate-500">
+                  Layanan Kesehatan Mustahik &amp; Masyarakat Dhuafa &bull; Unit Penjaminan Mutu &bull; WA: 0812-4200-8800
+                </p>
+              </div>
+
+              {/* Title */}
+              <div className="text-center pt-1">
+                <h3 className="text-sm font-bold uppercase tracking-wider underline">
+                  BERITA ACARA TINDAK LANJUT PENGADUAN PASIEN
+                </h3>
+                <p className="text-[11px] text-slate-500 font-mono mt-0.5">
+                  No. Dokumen: BA-KMP/{selectedComplaintDetail.ticketNumber}
+                </p>
+              </div>
+
+              {/* Meta table */}
+              <table className="w-full border-collapse border border-slate-300 text-[11px]">
+                <tbody>
+                  <tr>
+                    <td className="w-1/3 p-2 font-bold bg-slate-50 border border-slate-300">Nomor Tiket Pengaduan</td>
+                    <td className="p-2 font-mono font-bold border border-slate-300">{selectedComplaintDetail.ticketNumber}</td>
+                  </tr>
+                  <tr>
+                    <td className="p-2 font-bold bg-slate-50 border border-slate-300">Waktu Masuk Laporan</td>
+                    <td className="p-2 border border-slate-300">{new Date(selectedComplaintDetail.createdAt).toLocaleString('id-ID')}</td>
+                  </tr>
+                  <tr>
+                    <td className="p-2 font-bold bg-slate-50 border border-slate-300">Unit Layanan / Lokasi Meja</td>
+                    <td className="p-2 border border-slate-300">{selectedComplaintDetail.servicePointName} ({selectedComplaintDetail.locationLabel || 'Meja Utama'})</td>
+                  </tr>
+                  <tr>
+                    <td className="p-2 font-bold bg-slate-50 border border-slate-300">Identitas Pelapor</td>
+                    <td className="p-2 border border-slate-300">
+                      {selectedComplaintDetail.isAnonymous ? 'Anonim (Dirahasiakan)' : `${selectedComplaintDetail.reporterName} (Kontak: ${selectedComplaintDetail.reporterContact || '-'})`}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="p-2 font-bold bg-slate-50 border border-slate-300">Tingkat Urgensi</td>
+                    <td className="p-2 font-bold uppercase border border-slate-300">
+                      {selectedComplaintDetail.urgency || 'Normal'}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              {/* Uraian Keluhan */}
+              <div>
+                <h4 className="font-bold text-[11px] uppercase tracking-wider mb-1">
+                  A. Uraian Aspirasi / Komplain Pasien:
+                </h4>
+                <div className="p-3 bg-slate-50 border border-slate-300 rounded leading-relaxed italic">
+                  "{selectedComplaintDetail.description}"
+                </div>
+              </div>
+
+              {/* Tindakan Korektif & Solusi */}
+              <div>
+                <h4 className="font-bold text-[11px] uppercase tracking-wider mb-1">
+                  B. Hasil Investigasi &amp; Tindakan Penanganan Petugas:
+                </h4>
+                <div className="p-3 bg-slate-50 border border-slate-300 rounded leading-relaxed min-h-[60px]">
+                  {selectedComplaintDetail.adminNotes || editingNotes || 'Telah dilakukan verifikasi internal dan koordinasi penyelesaian dengan penanggung jawab ruangan/unit pelayanan.'}
+                </div>
+              </div>
+
+              {/* Status Akhir */}
+              <div className="flex items-center justify-between p-2.5 bg-slate-100 rounded border border-slate-300 font-bold text-[11px]">
+                <span>Status Penanganan: {editingStatus.toUpperCase()}</span>
+                <span>
+                  Waktu Verifikasi: {selectedComplaintDetail.resolvedAt ? new Date(selectedComplaintDetail.resolvedAt).toLocaleString('id-ID') : new Date().toLocaleString('id-ID')}
+                </span>
+              </div>
+
+              {/* Signatures */}
+              <div className="grid grid-cols-2 gap-8 pt-4 text-center">
+                <div>
+                  <p className="text-[11px] text-slate-600">Petugas Penindaklanjut,</p>
+                  <div className="h-14" />
+                  <p className="font-bold underline text-[11px]">
+                    {selectedComplaintDetail.handledByName || activeUser.fullName}
+                  </p>
+                  <p className="text-[10px] text-slate-500">Staf Layanan &amp; Pengaduan RSB</p>
+                </div>
+                <div>
+                  <p className="text-[11px] text-slate-600">
+                    Palu, {new Date().toLocaleDateString('id-ID', { dateStyle: 'long' })}<br/>
+                    Mengetahui, Penanggung Jawab Mutu,
+                  </p>
+                  <div className="h-10" />
+                  <p className="font-bold underline text-[11px]">dr. Penanggung Jawab Klinik</p>
+                  <p className="text-[10px] text-slate-500">Klinik Pratama Rumah Sehat BAZNAS Palu</p>
+                </div>
+              </div>
             </div>
           </div>
         </div>

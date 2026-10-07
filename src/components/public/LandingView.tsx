@@ -19,6 +19,8 @@ import {
   Instagram,
   Timer,
   ExternalLink,
+  HelpCircle,
+  ChevronDown,
 } from 'lucide-react';
 import { ClinicImage } from '../common/ClinicImage';
 import { ASSETS } from '../../lib/assets';
@@ -28,6 +30,7 @@ export const LandingView: React.FC = () => {
 
   const [activePhoto, setActivePhoto] = useState<'waiting' | 'front' | 'examination'>('front');
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   return (
     <div id="landing-view-container" className="space-y-5 sm:space-y-6">
@@ -554,6 +557,69 @@ export const LandingView: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* ══════════════════════════════════════════════════════════════ */}
+      {/* FAQ Pelayanan Pasien (Pertanyaan yang Sering Diajukan) */}
+      {/* ══════════════════════════════════════════════════════════════ */}
+      <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+        <div className="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100">
+          <div className="w-8 h-8 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+            <HelpCircle className="w-4 h-4" />
+          </div>
+          <div>
+            <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
+              Pertanyaan yang Sering Diajukan (FAQ)
+            </h3>
+            <p className="text-xs text-slate-500">
+              Informasi seputar penyampaian aspirasi dan perlindungan pasien di RSB Palu
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-2.5">
+          {[
+            {
+              q: 'Berapa lama komplain atau saran saya akan direspon?',
+              a: 'Komplain akan diverifikasi dalam waktu maksimal 1x24 jam kerja oleh tim penjaminan mutu dan pengawas piket RSB Palu. Untuk keluhan mendesak, petugas ruangan akan segera bertindak langsung di lokasi.',
+            },
+            {
+              q: 'Apakah identitas saya benar-benar dirahasiakan jika melapor?',
+              a: 'Ya, 100% dijamin aman. Anda dapat memilih opsi "Anonim" saat mengisi formulir. Nama dan kontak Anda tidak akan tercatat dalam sistem maupun diketahui oleh petugas loket yang bersangkutan.',
+            },
+            {
+              q: 'Bagaimana cara mengetahui tindak lanjut komplain saya?',
+              a: 'Setelah mengirim komplain, Anda akan mendapatkan Nomor Tiket (misal: KMP-...). Anda dapat menyimpannya ke WhatsApp pribadi Anda lewat tombol yang tersedia, atau mengetikkan nomor tersebut pada menu "Cek Tiket" di website ini.',
+            },
+            {
+              q: 'Apakah ada pungutan biaya untuk layanan pengaduan ini?',
+              a: 'Seluruh fasilitas penyampaian aspirasi dan komplain ini 100% GRATIS tanpa dipungut biaya apapun. Ini adalah komitmen Rumah Sehat BAZNAS Palu dalam menjaga amanah dan kepuasan mustahik serta pasien umum.',
+            },
+          ].map((item, idx) => (
+            <div
+              key={idx}
+              className="border border-slate-200/80 rounded-xl overflow-hidden transition"
+            >
+              <button
+                type="button"
+                onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
+                className="w-full text-left p-3.5 sm:p-4 bg-slate-50/50 hover:bg-slate-50 flex items-center justify-between gap-3 text-xs sm:text-sm font-bold text-slate-800 transition cursor-pointer"
+              >
+                <span>{item.q}</span>
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
+                    openFaq === idx ? 'rotate-180 text-teal-600' : ''
+                  }`}
+                />
+              </button>
+              {openFaq === idx && (
+                <div className="p-3.5 sm:p-4 bg-white text-xs sm:text-xs text-slate-600 leading-relaxed border-t border-slate-100 animate-in fade-in duration-150">
+                  {item.a}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* ══════════════════════════════════════════════════════════════ */}
       {/* Trust & Privacy Footnotes */}
