@@ -388,43 +388,54 @@ export const QRCodeManager: React.FC = () => {
                   id="printable-document"
                   className="bg-white rounded-3xl border-4 border-emerald-800 p-6 sm:p-7 max-w-xs w-full shadow-xl text-center flex flex-col items-center print:border-2 print:border-emerald-800 print:shadow-none print:m-auto print:max-w-[105mm] relative overflow-hidden"
                 >
+                  {/* Background Silhouette */}
+                  <div 
+                    className="absolute inset-0 z-0 opacity-[0.12] mix-blend-multiply grayscale contrast-150 print:opacity-[0.15]"
+                    style={{
+                      backgroundImage: 'url(/images/klinik_bg.jpg)',
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center',
+                      backgroundRepeat: 'no-repeat'
+                    }}
+                  />
+
                   {/* Top emerald accent ribbon */}
-                  <div className="w-full bg-emerald-700 text-white py-1 px-2 rounded-t-xl -mt-6 sm:-mt-7 mb-4 text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1">
+                  <div className="relative z-10 w-full bg-emerald-700 text-white py-1 px-2 rounded-t-xl -mt-6 sm:-mt-7 mb-4 text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1">
                     <Sparkles className="w-3 h-3" />
                     <span>Layanan Bebas Biaya Bagi Mustahik</span>
                   </div>
 
                   {/* Official RSB Logo Header */}
-                  <div className="w-14 h-14 rounded-2xl bg-white p-1 border border-slate-200 shadow-2xs mb-2 flex items-center justify-center overflow-hidden">
+                  <div className="relative z-10 w-14 h-14 rounded-2xl bg-white p-1 border border-slate-200 shadow-2xs mb-2 flex items-center justify-center overflow-hidden">
                     <img
                       src="/images/logo_rsb.png"
                       alt="Logo Rumah Sehat BAZNAS Palu"
                       className="w-full h-full object-contain"
                     />
                   </div>
-                  <h2 className="text-sm sm:text-base font-black text-slate-900 tracking-tight leading-tight">
+                  <h2 className="relative z-10 text-sm sm:text-base font-black text-slate-900 tracking-tight leading-tight">
                     {settings.businessName}
                   </h2>
-                  <p className="text-[10px] font-extrabold text-emerald-800 uppercase tracking-wider">
+                  <p className="relative z-10 text-[10px] font-extrabold text-emerald-800 uppercase tracking-wider">
                     Kota Palu &bull; Sulawesi Tengah
                   </p>
 
-                  <div className="mt-2.5 inline-block px-3 py-1 rounded-full bg-emerald-50 border border-emerald-300 text-emerald-900 text-[11px] font-bold">
+                  <div className="relative z-10 mt-2.5 inline-block px-3 py-1 rounded-full bg-emerald-50/90 backdrop-blur-xs border border-emerald-300 text-emerald-900 text-[11px] font-bold">
                     📍 {printModalLocation.label}
                   </div>
 
                   {/* Main Instruction */}
-                  <div className="my-3.5">
-                    <p className="text-[11px] font-black uppercase tracking-wider text-rose-600 bg-rose-50 px-3 py-1 rounded-full border border-rose-200 inline-block">
+                  <div className="relative z-10 my-3.5">
+                    <p className="text-[11px] font-black uppercase tracking-wider text-rose-600 bg-rose-50/90 backdrop-blur-xs px-3 py-1 rounded-full border border-rose-200 inline-block">
                       SCAN DENGAN KAMERA HP ANDA
                     </p>
-                    <p className="text-xs font-bold text-slate-800 mt-1.5 leading-snug">
+                    <p className="text-xs font-bold text-slate-900 mt-1.5 leading-snug drop-shadow-sm bg-white/50 py-0.5 px-2 rounded-lg">
                       Sampaikan Komplain, Masukan, atau Rating Kepuasan Pelayanan
                     </p>
                   </div>
 
                   {/* Big QR Image with Target Frame */}
-                  <div className="p-2.5 bg-white rounded-2xl border-2 border-slate-900 shadow-sm inline-block">
+                  <div className="relative z-10 p-2.5 bg-white rounded-2xl border-2 border-slate-900 shadow-sm inline-block">
                     {qrImages[printModalLocation.id] ? (
                       <img
                         src={qrImages[printModalLocation.id]}
@@ -439,20 +450,20 @@ export const QRCodeManager: React.FC = () => {
                   </div>
 
                   {/* 3 Step Icons in Mini Pills */}
-                  <div className="grid grid-cols-3 gap-1.5 my-3 w-full text-[9px] font-bold text-slate-600">
-                    <div className="bg-slate-50 p-1.5 rounded-lg border border-slate-200">
+                  <div className="relative z-10 grid grid-cols-3 gap-1.5 my-3 w-full text-[9px] font-bold text-slate-700">
+                    <div className="bg-white/80 backdrop-blur-xs p-1.5 rounded-lg border border-slate-200">
                       1. Buka Kamera
                     </div>
-                    <div className="bg-slate-50 p-1.5 rounded-lg border border-slate-200">
+                    <div className="bg-white/80 backdrop-blur-xs p-1.5 rounded-lg border border-slate-200">
                       2. Arahkan QR
                     </div>
-                    <div className="bg-slate-50 p-1.5 rounded-lg border border-slate-200">
+                    <div className="bg-white/80 backdrop-blur-xs p-1.5 rounded-lg border border-slate-200">
                       3. Tulis Aspirasi
                     </div>
                   </div>
 
                   {/* Footnote */}
-                  <div className="pt-2 border-t border-slate-200 w-full text-center">
+                  <div className="relative z-10 pt-2 border-t border-slate-300/50 w-full text-center">
                     <p className="text-[10px] text-slate-700 font-bold">
                       ✓ Bisa Kirim Anonim &bull; ✓ Langsung Ditindaklanjuti
                     </p>
@@ -468,35 +479,46 @@ export const QRCodeManager: React.FC = () => {
                 /* Format Standee Persegi Kompak */
                 <div
                   id="printable-document"
-                  className="bg-white rounded-3xl border-4 border-slate-900 p-6 sm:p-8 max-w-sm w-full shadow-lg text-center flex flex-col items-center print:border-2 print:border-slate-800 print:shadow-none print:m-auto print:max-w-[130mm]"
+                  className="bg-white rounded-3xl border-4 border-slate-900 p-6 sm:p-8 max-w-sm w-full shadow-lg text-center flex flex-col items-center print:border-2 print:border-slate-800 print:shadow-none print:m-auto print:max-w-[130mm] relative overflow-hidden"
                 >
-                  <div className="w-16 h-16 rounded-2xl bg-white p-1 border border-slate-200 shadow-xs mb-2 flex items-center justify-center overflow-hidden">
+                  {/* Background Silhouette */}
+                  <div 
+                    className="absolute inset-0 z-0 opacity-[0.12] mix-blend-multiply grayscale contrast-150 print:opacity-[0.15]"
+                    style={{
+                      backgroundImage: 'url(/images/klinik_bg.jpg)',
+                      backgroundSize: 'cover',
+                      backgroundPosition: 'center',
+                      backgroundRepeat: 'no-repeat'
+                    }}
+                  />
+                  
+                  <div className="relative z-10 w-16 h-16 rounded-2xl bg-white p-1 border border-slate-200 shadow-xs mb-2 flex items-center justify-center overflow-hidden">
                     <img
                       src="/images/logo_rsb.png"
                       alt="Logo Rumah Sehat BAZNAS Palu"
                       className="w-full h-full object-contain"
                     />
                   </div>
-                  <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">
+                  <h2 className="relative z-10 text-base sm:text-lg font-black text-slate-900 tracking-tight leading-tight">
                     {settings.businessName}
                   </h2>
-                  <p className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider mt-0.5">
+                  <p className="relative z-10 text-[11px] font-bold text-emerald-800 uppercase tracking-wider mt-0.5">
                     Kota Palu
                   </p>
-                  <div className="mt-2 inline-block px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">
+                  <div className="relative z-10 mt-2 inline-block px-3 py-1 rounded-full bg-emerald-50/90 backdrop-blur-xs border border-emerald-200 text-emerald-900 text-[11px] font-bold">
                     📍 {printModalLocation.label}
                   </div>
 
-                  <div className="my-4">
-                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 bg-rose-50 px-3 py-1 rounded-full border border-rose-200 inline-block">
+                  <div className="relative z-10 my-4">
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 bg-rose-50/90 backdrop-blur-xs px-3 py-1 rounded-full border border-rose-200 inline-block">
                       SCAN DENGAN KAMERA HP ANDA
                     </p>
-                    <p className="text-xs sm:text-sm font-bold text-slate-800 mt-2">
+                    <p className="text-xs sm:text-sm font-bold text-slate-900 mt-2 drop-shadow-sm bg-white/50 py-1 px-3 rounded-xl inline-block">
                       Sampaikan Komplain, Masukan, atau Nilai Kepuasan Pelayanan
                     </p>
                   </div>
 
-                  <div className="p-3 bg-white rounded-2xl border-2 border-slate-900 shadow-xs inline-block">
+                  <div className="relative z-10 p-3 bg-white rounded-2xl border-2 border-slate-900 shadow-xs inline-block">
                     {qrImages[printModalLocation.id] ? (
                       <img
                         src={qrImages[printModalLocation.id]}
@@ -508,14 +530,14 @@ export const QRCodeManager: React.FC = () => {
                     )}
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-slate-200 w-full">
-                    <p className="text-[11px] text-slate-700 font-semibold">
+                  <div className="relative z-10 mt-4 pt-3 border-t border-slate-300/50 w-full">
+                    <p className="text-[11px] text-slate-800 font-bold">
                       ✓ Tanpa perlu install aplikasi &bull; ✓ Bisa kirim anonim
                     </p>
-                    <p className="text-[10px] text-slate-500 mt-1">
+                    <p className="text-[10px] text-slate-600 mt-1 font-semibold">
                       Customer Care / WhatsApp: {settings.phoneContact}
                     </p>
-                    <p className="text-[9px] text-slate-400 mt-0.5">
+                    <p className="text-[9px] text-slate-500 mt-0.5">
                       Jl. WR. Supratman No. 13, Lere, Palu Barat
                     </p>
                   </div>
